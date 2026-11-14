@@ -2950,12 +2950,24 @@ function downloadPace() {
   }, 'image/png');
 }
 
-// ── SRA COUNTDOWN (Sheet tab "Countdown": id, Name, Squad, PAI, Employment Status, EOY SRA Goal, OCT SRA) ──
-// EOY SRA Goal = the Nov 1 – Dec 31 goal. Progress = Totals-tab SRA (quarter to date) minus OCT SRA.
+// ── SRA COUNTDOWN (Sheet tab "Countdown": id, Name, Office, Squad, PAI, Employment Status, Leader, OCT SRA) ──
+// Goal is rule-based on current PAI + Leader (see cdGoal). Progress = Totals-tab SRA (quarter to date) minus OCT SRA.
 var CD_END = '2026-12-31';
 var CD_BLUE = '#3B82F6', CD_BLUE_DK = '#1E4FA3', CD_GREEN = '#2DC48E';
 var COUNTDOWN_ROWS = [], CD_OFFICE = '';
 function cdNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isNaN(n) ? null : n; }
+// Nov–Dec goal from the rep's CURRENT PAI and the Leader column (the sheet's goal column is no longer used).
+// Order: New Hire (no goal) > Combine (1) > Inactive (none) > Leader (10 if Productive, else 8) > Productive (10) > Active (4) > blank/other (none).
+function cdGoal(pai, leader) {
+  var p = String(pai || '').trim().toLowerCase();
+  if (/^new[\s_-]*hires?$/.test(p)) return 0;
+  if (p === 'combine') return 1;
+  if (p === 'inactive') return 0;
+  if (leader) return p === 'productive' ? 10 : 8;
+  if (p === 'productive') return 10;
+  if (p === 'active') return 4;
+  return 0;
+}
 function cdAsOf() {
   var el = document.getElementById('cd-date-input');
   return (el && el.value) ? new Date(el.value + 'T12:00:00') : new Date();
@@ -2968,14 +2980,10 @@ function cdData(office, asOf) {
   COUNTDOWN_ROWS.forEach(function(r) {
     if (shortOffice(r.office) !== office) return;
     if (/^(termed|transferred)$/i.test(r.empStatus) || EXCLUDED_REP_IDS.has(r.id)) return;
-    var pai = r.pai.toLowerCase(), q = QTD_MAP[r.id] || {};
+    var q = QTD_MAP[r.id] || {};
     var since = Math.max(0, Math.round(((q.qtr_sra || 0) - (r.oct || 0)) * 10) / 10);
-    var goal = r.goal;                                   // null = blank
-    if (/^new[\s_-]*hires?$/.test(pai)) goal = null;     // new hires have no goal
-    else if (goal == null && pai === 'combine') goal = 1; // Combine reps with a blank goal get 1
-    if (!(goal > 0)) goal = 0;
-    if (pai === 'inactive' && since <= 0) return;        // inactive reps only appear once they get an SRA
-    if (!goal && since <= 0) return;
+    var goal = cdGoal(r.pai, r.leader);                  // goal comes from current PAI + Leader flag
+    if (!goal && since <= 0) return;                     // no goal and no SRA yet: stay hidden
     var key = r.squad || 'No Squad';
     var sq = squads[key] = squads[key] || { name: key, reps: [], since: 0, goal: 0, capped: 0, hit: 0, withGoal: 0 };
     var hit = goal > 0 && since >= goal;
@@ -2993,6 +3001,7 @@ function cdData(office, asOf) {
   var T = { since: 0, goal: 0, capped: 0, hit: 0, withGoal: 0 };
   list.forEach(function(sq) { T.since += sq.since; T.goal += sq.goal; T.capped += sq.capped; T.hit += sq.hit; T.withGoal += sq.withGoal; });
   T.left = Math.max(0, T.goal - T.capped);
+  T.extra = Math.max(0, Math.round((T.since - T.capped) * 10) / 10);
   T.pct = T.goal > 0 ? T.capped / T.goal : 0;
   T.perWeek = T.left / weeksLeft;
   return { office: office, squads: list, T: T, daysLeft: daysLeft, weeksLeft: weeksLeft, asOf: asOf };
@@ -3012,7 +3021,7 @@ function renderCountdown() {
   if (sum) sum.innerHTML =
     card(d.daysLeft, 'Days left', 'through Dec 31', true) +
     card(T.hit + ' / ' + T.withGoal, 'Reps at goal', Math.round(T.pct * 100) + '% of goal SRAs complete') +
-    card(cdFmt(T.since) + ' / ' + T.goal, 'SRA since Nov 1', cdFmt(T.left) + ' still to go') +
+    card(cdFmt(T.capped) + ' / ' + T.goal, 'SRA toward goals', cdFmt(T.left) + ' still to go' + (T.extra > 0 ? ' &middot; +' + cdFmt(T.extra) + ' extra' : '')) +
     card(cdFmt(T.perWeek), 'SRA needed a week', 'to finish by Dec 31');
   var esc = function(s) { return String(s).replace(/[&<>"]/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
   host.innerHTML = d.squads.length ? d.squads.map(function(sq) {
@@ -3025,7 +3034,7 @@ function renderCountdown() {
       return '<div class="cd-row' + (r.hit ? ' hit' : '') + '"><div class="cd-name">' + combineNameHtml(r.id, esc(r.name)) + '</div>' + mid +
         '<div class="cd-num"><b>' + cdFmt(r.since) + '</b>' + (r.goal > 0 ? ' / ' + r.goal : ' SRA') + '</div><div class="cd-left">' + right + '</div></div>';
     }).join('');
-    return '<section class="cd-card"><header><span class="cd-sq">' + esc(sq.name) + '</span><span class="cd-sqmeta">' + sq.hit + ' / ' + sq.withGoal + ' at goal &middot; ' + Math.round(sq.pct * 100) + '%</span>' +
+    return '<section class="cd-card"><header><span class="cd-sq">' + esc(sq.name) + '</span><span class="cd-sqmeta"><b>' + cdFmt(sq.capped) + ' / ' + sq.goal + ' SRA</b> &middot; ' + sq.hit + ' / ' + sq.withGoal + ' at goal &middot; ' + Math.round(sq.pct * 100) + '%</span>' +
       '<div class="cd-bar cd-sqbar"><i class="' + (sq.goal > 0 && sq.capped >= sq.goal ? 'hit' : '') + '" style="width:' + Math.min(100, Math.round(sq.pct * 100)) + '%"></i></div></header>' + rows + '</section>';
   }).join('') : '<div style="padding:40px;color:var(--text-muted)">No Countdown rows for ' + esc(CD_OFFICE) + '. Check the Countdown tab in the sheet.</div>';
 }
@@ -3050,7 +3059,7 @@ function downloadCountdown() {
   tx(d.office + ' SRA Countdown', M, 100, '700 50px Georgia, serif', '#ffffff');
   tx('As of ' + MON[d.asOf.getMonth()] + ' ' + d.asOf.getDate() + ', ' + d.asOf.getFullYear() + '  ·  SRAs since Nov 1 against each rep’s Nov–Dec goal', M, 146, '400 21px ' + SANS, '#c9d4ea');
   var sc = [[d.daysLeft, 'Days left', 'through Dec 31', true], [T.hit + ' / ' + T.withGoal, 'Reps at goal', Math.round(T.pct * 100) + '% of goal SRAs complete'],
-            [cdFmt(T.since) + ' / ' + T.goal, 'SRA since Nov 1', cdFmt(T.left) + ' still to go'], [cdFmt(T.perWeek), 'SRA needed a week', 'to finish by Dec 31']];
+            [cdFmt(T.capped) + ' / ' + T.goal, 'SRA toward goals', cdFmt(T.left) + ' still to go' + (T.extra > 0 ? ' · +' + cdFmt(T.extra) + ' extra' : '')], [cdFmt(T.perWeek), 'SRA needed a week', 'to finish by Dec 31']];
   var sw = (W - 2 * M - 3 * 22) / 4;
   sc.forEach(function(s, i) {
     var x = M + i * (sw + 22); rr(x, 180, sw, 110, 14, '#16223b', s[3] ? CD_BLUE : '#26365a'); if (s[3]) { c.strokeStyle = CD_BLUE; c.lineWidth = 2; c.stroke(); }
@@ -3061,7 +3070,7 @@ function downloadCountdown() {
     rr(b.x, b.y, CW, b.h, 12, '#121c30', '#26365a');
     rr(b.x, b.y, CW, HH, 12, CD_BLUE_DK); c.fillStyle = CD_BLUE_DK; c.fillRect(b.x, b.y + 30, CW, HH - 30);
     tx(b.sq.name, b.x + 18, b.y + 22, '700 22px ' + SANS, '#ffffff');
-    tx(b.sq.hit + ' / ' + b.sq.withGoal + ' at goal · ' + Math.round(b.sq.pct * 100) + '%', b.x + CW - 18, b.y + 22, '400 14px ' + SANS, '#cfe0ff', 'right');
+    tx(cdFmt(b.sq.capped) + ' / ' + b.sq.goal + ' SRA · ' + b.sq.hit + ' / ' + b.sq.withGoal + ' at goal · ' + Math.round(b.sq.pct * 100) + '%', b.x + CW - 18, b.y + 22, '400 14px ' + SANS, '#cfe0ff', 'right');
     rr(b.x + 18, b.y + 40, CW - 36, 6, 3, 'rgba(255,255,255,0.22)');
     if (b.sq.pct > 0) rr(b.x + 18, b.y + 40, Math.max(6, (CW - 36) * Math.min(1, b.sq.pct)), 6, 3, b.sq.capped >= b.sq.goal && b.sq.goal > 0 ? CD_GREEN : '#9cc3ff');
     b.sq.reps.forEach(function(r, j) {
@@ -8877,7 +8886,7 @@ async function fetchSheetsData(opts) {
       if (!id || !/^\d+$/.test(id)) return null;
       return { id: id, name: String(r['name'] || '').trim(), office: String(r['office'] || ''), squad: String(r['squad'] || '').trim(),
                pai: String(r['pai'] || '').trim(), empStatus: String(r['employment status'] || '').trim(),
-               goal: cdNum(r['eoy sra goal']), oct: cdNum(r['oct sra']) || 0 };
+               leader: /^(y|yes|true|x|1)$/i.test(String(r['leader'] || '').trim()), oct: cdNum(r['oct sra']) || 0 };
     }).filter(Boolean);
   } catch(e) { errors.push('Countdown: ' + e.message); }
 
