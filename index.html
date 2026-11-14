@@ -5813,7 +5813,7 @@ function _scZip(files) {
 // ── WEEKLY HIGHLIGHTS (Team Scoreboard + Top 5, drawn on canvases so the modal and the PNGs are identical) ──
 var WH_OFFICES = [['Orange County', 'CA-10'], ['Riverside', 'CA-21'], ['Inland OC', '']];
 var WH_METRICS = ['CS', 'SRA', 'CAP', 'IC'];
-var WH_BLUE = '#2B4DD8', WH_RED = '#D12C20', WH_INK = '#17171a', WH_CREAM = '#F1EBDD';
+var WH_BLUE = '#2B4DD8', WH_GREEN = '#1E9E5A', WH_RED = '#D12C20', WH_INK = '#17171a', WH_CREAM = '#F1EBDD';
 var WH_VIEW = 'scoreboard', _whFontsAdded = false;
 function _whEnsureFonts() {
   if (_whFontsAdded) return; _whFontsAdded = true;
@@ -5855,7 +5855,7 @@ function weeklyHighlightsData() {
   });
   return { dd: dd, mon: mon, sun: sun, days: days, offices: offices, region: region, top5: top5 };
 }
-function whColor(p) { return p == null ? '#8a8578' : p >= 1 ? WH_BLUE : p < 0.7 ? WH_RED : WH_INK; }
+function whColor(p) { return p == null ? '#8a8578' : p >= 1 ? WH_GREEN : p < 0.7 ? WH_RED : WH_BLUE; }
 function whPct(p) { return p == null ? '—' : Math.round(p * 100) + '%'; }
 // Draws one board at 1320-wide logical size ×2 resolution.
 function whDraw(cv, kind, d) {
@@ -5895,7 +5895,7 @@ function whDraw(cv, kind, d) {
       var x = rx + 186 + i * cw, v = d.region.m[m];
       rect(x, ry, 1, rh + 12, '#4a4a4d');
       tx(m, x + 22, ry + 30, '600 14px ' + SANS2, '#b8b3a6', 'left', 2);
-      var pc = v.pct == null ? '#b8b3a6' : v.pct >= 1 ? '#7F9BFF' : v.pct < 0.7 ? '#F26B6B' : WH_CREAM;
+      var pc = v.pct == null ? '#b8b3a6' : v.pct >= 1 ? '#5FD48F' : v.pct < 0.7 ? '#F26B6B' : '#7F9BFF';
       tx(whPct(v.pct), x + cw - 22, ry + 30, '28px ' + ANTON, pc, 'right');
       tx(v.actual, x + 22, ry + 82, '66px ' + ANTON, WH_CREAM);
       tx('Pace ', x + 22, ry + 122, '12px ' + SANS2, '#b8b3a6'); var w1 = c.measureText('Pace ').width;
@@ -5929,7 +5929,7 @@ function whDraw(cv, kind, d) {
     });
     // legend
     var ly = oy + hh + rowH * 4 + 26;
-    [[WH_BLUE, '100% or more of target'], [WH_INK, '70–99%'], [WH_RED, 'Under 70%']].forEach(function(l, i) {
+    [[WH_GREEN, '100% or more of target'], [WH_BLUE, '70–99%'], [WH_RED, 'Under 70%']].forEach(function(l, i) {
       var lx = L + i * 210; rect(lx, ly - 6, 14, 12, l[0]); tx(l[1], lx + 22, ly, '12px ' + SANS2, '#6f6a5d');
     });
     tx('% = pace ÷ target · pace = actual so far projected to a full week (Mon–Sun)', R, ly, '12px ' + SANS2, '#7a7568', 'right');
