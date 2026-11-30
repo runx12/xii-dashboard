@@ -6034,7 +6034,7 @@ function officeReportData(office) {
   var inR = function(iso, a, b) { return !!iso && iso >= orYmd(a) && iso <= orYmd(b); };
 
   // Last week (WTD tab) — reuse the Weekly Highlights numbers so the two boards always agree
-  var wh = weeklyHighlightsData().offices.filter(function(o) { return o.name === office; })[0] || { m: { SRA: { actual: 0 }, IC: { actual: 0 } } };
+  var wh = weeklyHighlightsData().offices.filter(function(o) { return o.name === office; })[0] || { m: { CS: { actual: 0 }, SRA: { actual: 0 }, CAP: { actual: 0 }, IC: { actual: 0 } } };
 
   // New hires (New Hires tab, by hire date)
   var seen = {}, nhWeek = 0, nhQtd = 0;
@@ -6084,7 +6084,7 @@ function officeReportData(office) {
   });
 
   return { office: office, asOf: asOf, days: days, mon: mon, sun: sun, nMon: nMon, nSun: nSun, weeks: weeks,
-    lw: { nh: nhWeek, sra: Math.round(wh.m.SRA.actual), ic: Math.round(wh.m.IC.actual) },
+    lw: { nh: nhWeek, cs: Math.round(wh.m.CS.actual), sra: Math.round(wh.m.SRA.actual), cap: Math.round(wh.m.CAP.actual), ic: Math.round(wh.m.IC.actual) },
     qtd: [
       { label: ['NEW HIRES'], actual: nhQtd, goal: rg.NH || 0 },
       { label: ['ACTIVE +', 'PRODUCTIVE'], actual: ap, goal: rg.AP || 0, snap: true },
@@ -6141,12 +6141,12 @@ function orDraw(cv, d) {
 
   // ── Last week
   card(xLW, wLW, 'LAST WEEK', md(d.mon).toUpperCase() + ' – ' + md(d.sun).toUpperCase());
-  var lwRows = [['NEW HIRES', d.lw.nh], ['SRA', d.lw.sra], ['IC', d.lw.ic]], rh = bh / 3;
+  var lwRows = [['NEW HIRES', d.lw.nh], ['CS', d.lw.cs], ['SRA', d.lw.sra], ['CAP', d.lw.cap], ['IC', d.lw.ic]], rh = bh / 5;
   lwRows.forEach(function(r, i) {
-    var y = by0 + i * rh;
+    var y = by0 + i * rh, cy = y + rh / 2;
     if (i > 0) rect(xLW + 1, y, wLW - 2, 1, RULE);
-    tx(r[0], xLW + 22, y + 32, '700 15px ' + SANS2, GREY, 'left', 1.5);
-    tx(r[1], xLW + 22, y + 108, '100px ' + ANTON, WH_INK, 'left');
+    tx(r[0], xLW + 22, cy, '700 15px ' + SANS2, GREY, 'left', 1.5);
+    tx(r[1], xLW + wLW - 24, cy, '60px ' + ANTON, WH_INK, 'right');
   });
 
   // ── Quarter to date
