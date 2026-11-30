@@ -2088,7 +2088,8 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
         <input type="date" class="overview-date-input" id="wtd-date-input" onchange="renderOverview()">
       </div>
       <span class="overview-date-meta" id="wtd-date-meta">— select date —</span>
-      <button class="export-btn" style="margin-left:auto" onclick="openWeeklyHighlights()" title="Weekly Highlights board">&#9733; Weekly Highlights</button>
+      <button class="export-btn" style="margin-left:auto" onclick="openOfficeReport()" title="Weekly office report: last week, QTD and next week">&#9783; Weekly Office Report</button>
+      <button class="export-btn" style="margin-left:8px" onclick="openWeeklyHighlights()" title="Weekly Highlights board">&#9733; Weekly Highlights</button>
     </div>
     <div class="progress-grid" id="wtd-progress"></div>
     <div class="section-banner" style="margin-top:24px">
@@ -2392,6 +2393,17 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
 .wh-tab.active{background:#2B4DD8;border-color:#2B4DD8;}
 .wh-act.primary{background:#2B4DD8;border-color:#2B4DD8;}
 </style>
+
+<div id="office-report-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:2100;align-items:center;justify-content:center;flex-direction:column;padding:16px;" onclick="if(event.target===this)closeOfficeReport()">
+  <div style="width:min(96vw,calc((100vh - 80px) * 1400 / 850));display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+    <span id="or-toggle" style="display:flex;gap:8px"></span>
+    <span style="flex:1"></span>
+    <button class="wh-act primary" onclick="downloadOfficeReport(false)">&#11015; Download PNG</button>
+    <button class="wh-act" onclick="downloadOfficeReport(true)">Download both</button>
+    <button class="wh-act" onclick="closeOfficeReport()">Close &#10005;</button>
+  </div>
+  <canvas id="or-canvas" style="width:min(96vw,calc((100vh - 80px) * 1400 / 850));height:auto;box-shadow:0 10px 40px rgba(0,0,0,.6);background:#F1EBDD;"></canvas>
+</div>
 
 <div id="squad-snapshot-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:2000;align-items:center;justify-content:center;padding:24px;" onclick="if(event.target===this)closeSquadSnapshot()">
   <div id="squad-snapshot-inner" style="background:#ffffff;width:100%;max-width:1000px;max-height:92vh;overflow:auto;position:relative;border-radius:4px;">
@@ -3199,6 +3211,8 @@ buildPerfMaps();
 // (weekly per-rep goals), qtd_CS / qtd_SRA / qtd_CAP / qtd_IC (quarterly office goals).
 const OFFICE_WTD_TARGETS = {};
 const OFFICE_QTD_TARGETS = {};
+const OFFICE_REPORT_GOALS = {};   // per-office quarterly goals for the Weekly Office Report (NH, AP, L1, CG)
+let PROMOTIONS = [];              // Sheet tab "Promotions": Office, Start Date, End Date, Promotion, Details
 // Flat fallbacks used by getTarget() — filled from the primary office's row once the tab loads
 const WTD_TARGETS = {CS:0, SRA:0, CAP:0, IC:0};
 const QTD_TARGETS = {CS:0, SRA:0, CAP:0, IC:0};
@@ -3227,6 +3241,12 @@ async function loadOfficeGoals() {
         SRA: goalNum(r['qtd_sra']),
         CAP: goalNum(r['qtd_cap']),
         IC:  goalNum(r['qtd_ic']),
+      };
+      OFFICE_REPORT_GOALS[office] = {
+        NH: goalNum(r['qtd_new_hires']),
+        AP: goalNum(r['qtd_active_productive']),
+        L1: goalNum(r['qtd_level1']),
+        CG: goalNum(r['qtd_combine_grads']),
       };
       // Per-rep weekly goals (same on every row; first office row wins)
       if (!repGoalsSet) {
@@ -5987,6 +6007,240 @@ async function downloadWeeklyHighlights(both) {
 function closeWeeklyHighlights() { document.getElementById('weekly-highlights-modal').style.display = 'none'; }
 document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') { var m = document.getElementById('weekly-highlights-modal'); if (m && m.style.display !== 'none') closeWeeklyHighlights(); }
+});
+
+// ── WEEKLY OFFICE REPORT (Last Week / Quarter to Date / Next Week, one image per office) ──
+var OR_OFFICES = ['Orange County', 'Riverside'];
+var OR_OFFICE = 'Orange County';
+function orIso(v) {                       // Sheet date (serial number, 2026-12-07 or 12/7/2026) → 'YYYY-MM-DD'
+  if (v == null || v === '') return '';
+  var t = String(v).trim(), m;
+  if (typeof v === 'number' || /^\d{5}(\.\d+)?$/.test(t)) return new Date(Date.UTC(1899, 11, 30) + parseFloat(v) * 86400000).toISOString().slice(0, 10);
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t))) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+  if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t))) return m[3] + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0');
+  return '';
+}
+function orYmd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function orKey(obj, name) { return Object.keys(obj || {}).filter(function(k) { return k.toLowerCase() === String(name).toLowerCase(); })[0]; }
+function officeReportData(office) {
+  var el = document.getElementById('wtd-date-input');
+  var asOf = (el && el.value) ? new Date(el.value + 'T12:00:00') : new Date();
+  var days = ((asOf.getDay() + 6) % 7) + 1;                       // Mon = 1 … Sun = 7
+  var mon = new Date(asOf.getTime() - (days - 1) * 86400000), sun = new Date(mon.getTime() + 6 * 86400000);
+  var nMon = new Date(mon.getTime() + 7 * 86400000), nSun = new Date(mon.getTime() + 13 * 86400000);
+  var qStart = new Date(asOf.getFullYear(), Math.floor(asOf.getMonth() / 3) * 3, 1, 12);
+  var qEnd = new Date(asOf.getFullYear(), Math.floor(asOf.getMonth() / 3) * 3 + 3, 0, 12);
+  var weeks = Math.min(13, Math.max(1, Math.floor(Math.round((asOf - qStart) / 86400000) / 7)));   // same pace weeks as the Pace tab
+  var inR = function(iso, a, b) { return !!iso && iso >= orYmd(a) && iso <= orYmd(b); };
+
+  // Last week (WTD tab) — reuse the Weekly Highlights numbers so the two boards always agree
+  var wh = weeklyHighlightsData().offices.filter(function(o) { return o.name === office; })[0] || { m: { SRA: { actual: 0 }, IC: { actual: 0 } } };
+
+  // New hires (New Hires tab, by hire date)
+  var seen = {}, nhWeek = 0, nhQtd = 0;
+  NEW_HIRE_EMPLOYEES.forEach(function(e) {
+    if (shortOffice(e.office) !== office || seen[e.id]) return; seen[e.id] = 1;
+    var iso = orIso(e.hireDate);
+    if (inR(iso, mon, sun)) nhWeek++;
+    if (inR(iso, qStart, asOf)) nhQtd++;
+  });
+
+  // Active + Productive reps (Rep Detail status; office from the Roster)
+  var rosterById = {}; ROSTER_EMPLOYEES.forEach(function(e) { rosterById[String(e.id)] = e; });
+  var ap = 0;
+  Object.keys(REP_DETAIL_MAP).forEach(function(id) {
+    var r = REP_DETAIL_MAP[id];
+    if (!/^(active|productive)$/i.test(String(r.status || '').trim()) || EXCLUDED_REP_IDS.has(id)) return;
+    var ro = rosterById[id], off = ro ? shortOffice(ro.office) : shortOffice(r.office || '');
+    if (off === office) ap++;
+  });
+
+  // Level 1+ (Export tab, Current Rank)
+  var CLUB = { 'LEVEL 1': 1, 'LEVEL 2': 1, 'LEVEL 3': 1, 'PREMIER': 1, 'FRANCHISE': 1 };
+  var lvl = rankingsData.filter(function(r) { return r.office === office && !EXCLUDED_REP_IDS.has(r.id) && CLUB[String(r.currentRank || '').trim().toUpperCase()]; }).length;
+
+  // Combine grads (In Combine tab, Draft Date inside this quarter)
+  var grads = COMBINE2_EMPLOYEES.filter(function(e) { return e.office === office && inR(orIso(e.draftDate), qStart, qEnd); }).length;
+
+  // QTD SRA / IC (Totals tab)
+  var tk = orKey(TOTALS_OFFICE, office), to = tk ? TOTALS_OFFICE[tk] : null, sra = 0, ic = 0;
+  if (to) { sra = to.sra || 0; ic = to.ic || 0; }
+  else QTD_EMPLOYEES.forEach(function(e) { if (shortOffice(e.office) === office) { sra += e.qtr_sra || 0; ic += e.qtr_ic || 0; } });
+
+  var rg = OFFICE_REPORT_GOALS[orKey(OFFICE_REPORT_GOALS, office)] || {};
+  var qg = OFFICE_QTD_TARGETS[orKey(OFFICE_QTD_TARGETS, office)] || {};
+  var wg = OFFICE_WTD_TARGETS[orKey(OFFICE_WTD_TARGETS, office)] || {};
+
+  // Next week: next two Training Calendar entries (meetings and "no meeting" days) + current promotion
+  var meetings = [];
+  (TRAINING_CALENDARS[orKey(TRAINING_CALENDARS, office)] || []).forEach(function(sec) {
+    sec.rows.forEach(function(r) { if (inR(r.d, nMon, nSun)) meetings.push(r); });
+  });
+  meetings.sort(function(a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+  var nms = orYmd(nMon), nme = orYmd(nSun);
+  var promos = PROMOTIONS.filter(function(x) {
+    var okOffice = !x.office || /^all$/i.test(x.office) || shortOffice(x.office) === office;
+    return okOffice && (!x.start || x.start <= nme) && (!x.end || x.end >= nms);
+  });
+
+  return { office: office, asOf: asOf, days: days, mon: mon, sun: sun, nMon: nMon, nSun: nSun, weeks: weeks,
+    lw: { nh: nhWeek, sra: Math.round(wh.m.SRA.actual), ic: Math.round(wh.m.IC.actual) },
+    qtd: [
+      { label: ['NEW HIRES'], actual: nhQtd, goal: rg.NH || 0 },
+      { label: ['ACTIVE +', 'PRODUCTIVE'], actual: ap, goal: rg.AP || 0, snap: true },
+      { label: ['SRA'], actual: Math.round(sra), goal: qg.SRA || 0 },
+      { label: ['IC'], actual: Math.round(ic), goal: qg.IC || 0 },
+      { label: ['LEVEL 1+', 'REPS'], actual: lvl, goal: rg.L1 || 0 },
+      { label: ['COMBINE', 'GRADS'], actual: grads, goal: rg.CG || 0 }
+    ],
+    next: { sra: wg.SRA || 0, ic: wg.IC || 0, meetings: meetings.slice(0, 2), promos: promos.slice(0, 2) } };
+}
+function orDraw(cv, d) {
+  var W = 1400, H = 850, S = 2;
+  cv.width = W * S; cv.height = H * S;
+  var c = cv.getContext('2d'); c.setTransform(S, 0, 0, S, 0, 0);
+  var ANTON = "'Anton', Impact, 'Arial Narrow', sans-serif", SANS2 = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+  var tx = function(s, x, y, font, col, al, ls) {
+    c.font = font; c.fillStyle = col; c.textBaseline = 'middle'; c.textAlign = 'left';
+    s = String(s);
+    if (ls) { var w = 0, i; for (i = 0; i < s.length; i++) w += c.measureText(s[i]).width + ls; w -= ls; var cx = al === 'right' ? x - w : al === 'center' ? x - w / 2 : x; for (i = 0; i < s.length; i++) { c.fillText(s[i], cx, y); cx += c.measureText(s[i]).width + ls; } return w; }
+    c.textAlign = al || 'left'; c.fillText(s, x, y); return c.measureText(s).width;
+  };
+  var rect = function(x, y, w, h, f, s, lw) { if (f) { c.fillStyle = f; c.fillRect(x, y, w, h); } if (s) { c.strokeStyle = s; c.lineWidth = lw || 1; c.strokeRect(x, y, w, h); } };
+  var wrap = function(s, maxW, font, maxLines) {
+    c.font = font; var words = String(s).split(/\s+/), lines = [], cur = '';
+    words.forEach(function(w) { var t = cur ? cur + ' ' + w : w; if (c.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) { lines = lines.slice(0, maxLines); var last = lines[maxLines - 1]; while (last.length > 1 && c.measureText(last + '…').width > maxW) last = last.slice(0, -1); lines[maxLines - 1] = last + '…'; }
+    return lines;
+  };
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DOW = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  var md = function(x) { return MON[x.getMonth()] + ' ' + x.getDate(); };
+  var region = ((typeof CONSUL_CONFIG !== 'undefined' && CONSUL_CONFIG.region_label) || 'Originals Region').toUpperCase();
+  var GREY = '#6f6a5d', MUTED = '#7a7568', RULE = '#DDD5C4';
+  rect(0, 0, W, H, WH_CREAM);
+  var L = 64, R = W - 64;
+  tx(region + ' | WEEKLY REPORT | WEEK OF ' + md(d.mon).toUpperCase(), L, 50, '700 14px ' + SANS2, WH_BLUE, 'left', 2.6);
+  tx(d.office.toUpperCase(), L, 96, '48px ' + ANTON, WH_INK, 'left', 1);
+  var live = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  ['Consul · live pull ' + live,
+   'Last week ' + md(d.mon) + '–' + md(d.sun) + ' · quarter to date through ' + md(d.asOf),
+   d.days < 7 ? 'Week in progress · day ' + d.days + ' of 7, not final close' : 'Week complete · through Sunday'
+  ].forEach(function(t, i) { tx(t, R, 69 + i * 21, '13px ' + SANS2, MUTED, 'right'); });
+  rect(L, 139, R - L, 3, WH_BLUE);
+
+  var gap = 22, wLW = 300, wNW = 328, wQ = R - L - gap * 2 - wLW - wNW;
+  var y0 = 162, hh = 80, bh = 522, by0 = y0 + hh;
+  var xLW = L, xQ = L + wLW + gap, xNW = xQ + wQ + gap;
+  var card = function(x, w, title, sub) {
+    rect(x, y0, w, hh + bh, '#FBF8F0', '#58554d', 1.5);
+    rect(x, y0, w, hh, '#19191b');
+    tx(title, x + 22, y0 + 34, '36px ' + ANTON, WH_CREAM, 'left', 1);
+    tx(sub, x + 22, y0 + 62, '700 11px ' + SANS2, '#8FA0F5', 'left', 2.2);
+  };
+
+  // ── Last week
+  card(xLW, wLW, 'LAST WEEK', md(d.mon).toUpperCase() + ' – ' + md(d.sun).toUpperCase());
+  var lwRows = [['NEW HIRES', d.lw.nh], ['SRA', d.lw.sra], ['IC', d.lw.ic]], rh = bh / 3;
+  lwRows.forEach(function(r, i) {
+    var y = by0 + i * rh;
+    if (i > 0) rect(xLW + 1, y, wLW - 2, 1, RULE);
+    tx(r[0], xLW + 22, y + 32, '700 15px ' + SANS2, GREY, 'left', 1.5);
+    tx(r[1], xLW + 22, y + 108, '100px ' + ANTON, WH_INK, 'left');
+  });
+
+  // ── Quarter to date
+  card(xQ, wQ, 'QUARTER TO DATE', 'ACTUAL VS. GOAL · WEEK ' + d.weeks + ' OF 13');
+  var qh = bh / 6;
+  d.qtd.forEach(function(m, i) {
+    var y = by0 + i * qh, cy = y + qh / 2;
+    var exp = m.snap ? m.goal : m.goal * d.weeks / 13;
+    var pct = m.goal > 0 && exp > 0 ? m.actual / exp : null, col = whColor(pct);
+    if (i > 0) rect(xQ + 1, y, wQ - 2, 1, RULE);
+    m.label.forEach(function(t, k) { tx(t, xQ + 22, cy + (k - (m.label.length - 1) / 2) * 17, '700 14px ' + SANS2, GREY, 'left', 1.3); });
+    tx(m.actual, xQ + 232, cy, '52px ' + ANTON, WH_INK, 'right');
+    var gx = xQ + 252;
+    if (m.goal > 0) {
+      tx('Goal ', gx, cy - 11, '11px ' + SANS2, MUTED); var g1 = c.measureText('Goal ').width;
+      tx(m.goal, gx + g1, cy - 11, '700 11px ' + SANS2, WH_INK);
+      if (m.snap) tx('current headcount', gx, cy + 6, '11px ' + SANS2, MUTED);
+      else { tx('On pace ', gx, cy + 6, '11px ' + SANS2, MUTED); var p1 = c.measureText('On pace ').width; tx(Math.round(exp), gx + p1, cy + 6, '700 11px ' + SANS2, WH_INK); }
+    } else tx('No goal set', gx, cy, '11px ' + SANS2, MUTED);
+    var bx = xQ + 352, bw = 120;
+    rect(bx, cy - 6, bw, 13, '#D9D2C3');
+    if (m.goal > 0 && m.actual > 0) rect(bx, cy - 6, bw * Math.min(1, m.actual / m.goal), 13, col);
+    if (m.goal > 0 && !m.snap) rect(bx + bw * d.weeks / 13 - 1, cy - 10, 2, 21, WH_INK);       // where you should be today
+    tx(whPct(pct), xQ + wQ - 18, cy + 1, '32px ' + ANTON, col, 'right');
+  });
+
+  // ── Next week
+  card(xNW, wNW, 'NEXT WEEK', md(d.nMon).toUpperCase() + ' – ' + md(d.nSun).toUpperCase());
+  var half = (wNW - 44) / 2;
+  [['SRA GOAL', d.next.sra], ['IC GOAL', d.next.ic]].forEach(function(g, i) {
+    var gx = xNW + 22 + i * half;
+    tx(g[0], gx, by0 + 30, '700 14px ' + SANS2, GREY, 'left', 1.5);
+    tx(g[1] || '—', gx, by0 + 92, '72px ' + ANTON, WH_INK, 'left');
+  });
+  var sy = by0 + 130; rect(xNW + 1, sy, wNW - 2, 1, RULE);
+  tx('NEXT TWO MEETINGS', xNW + 22, sy + 28, '700 12px ' + SANS2, GREY, 'left', 1.8);
+  if (!d.next.meetings.length) tx('No meetings scheduled', xNW + 22, sy + 66, '14px ' + SANS2, MUTED);
+  d.next.meetings.forEach(function(r, i) {
+    var yy = sy + 52 + i * 96, dt = new Date(r.d + 'T12:00:00');
+    tx(DOW[dt.getDay()] + ' · ' + MON[dt.getMonth()].toUpperCase() + ' ' + dt.getDate(), xNW + 22, yy + 10, '700 15px ' + SANS2, WH_BLUE, 'left', 1.2);
+    var line = r.off ? 'No Meeting' + (r.off && !/^(true|yes|1)$/i.test(r.off) ? ' — ' + r.off : '') : (r.who ? r.who + ' — ' : '') + (r.t || 'TBD');
+    wrap(line, wNW - 44, '700 16px ' + SANS2, 3).forEach(function(t, k) { tx(t, xNW + 22, yy + 34 + k * 20, '700 16px ' + SANS2, WH_INK); });
+  });
+  var py = sy + 252; rect(xNW + 1, py, wNW - 2, 1, RULE);
+  tx('CURRENT PROMOTION', xNW + 22, py + 28, '700 12px ' + SANS2, GREY, 'left', 1.8);
+  if (!d.next.promos.length) tx('No promotion scheduled', xNW + 22, py + 66, '14px ' + SANS2, MUTED);
+  else {
+    var pr = d.next.promos[0], ty = py + 58;
+    wrap(pr.name, wNW - 44, '700 20px ' + SANS2, 2).forEach(function(t, k) { tx(t, xNW + 22, ty + k * 25, '700 20px ' + SANS2, WH_INK); ty += 0; });
+    var nlines = wrap(pr.name, wNW - 44, '700 20px ' + SANS2, 2).length;
+    if (pr.details) wrap(pr.details, wNW - 44, '13px ' + SANS2, 3).forEach(function(t, k) { tx(t, xNW + 22, py + 58 + nlines * 25 + 6 + k * 18, '13px ' + SANS2, '#3b382f'); });
+    if (d.next.promos.length > 1) tx('+ ' + (d.next.promos.length - 1) + ' more running', xNW + 22, y0 + hh + bh - 16, '12px ' + SANS2, MUTED);
+  }
+
+  // legend
+  var ly = y0 + hh + bh + 28;
+  [[WH_GREEN, 'On or ahead of pace (100%+)'], [WH_BLUE, '70–99% of pace'], [WH_RED, 'Under 70% of pace']].forEach(function(l, i) {
+    var lx = L + i * 230; rect(lx, ly - 6, 14, 12, l[0]); tx(l[1], lx + 22, ly, '12px ' + SANS2, GREY);
+  });
+  rect(L + 690, ly - 8, 2, 16, WH_INK); tx('where you should be today', L + 700, ly, '12px ' + SANS2, GREY);
+  tx('% = quarter-to-date actual ÷ goal-to-date (goal × ' + d.weeks + ' of 13 weeks). Active + Productive is a current headcount against the full goal.', R, ly + 22, '12px ' + SANS2, MUTED, 'right');
+}
+async function orRender() {
+  try { if (document.fonts && document.fonts.load) await Promise.all([document.fonts.load("48px 'Anton'")]); } catch (e) {}
+  var cv = document.getElementById('or-canvas'); if (cv) orDraw(cv, officeReportData(OR_OFFICE));
+  var tog = document.getElementById('or-toggle');
+  if (tog) tog.innerHTML = OR_OFFICES.map(function(o) { return '<button type="button" class="wh-tab' + (o === OR_OFFICE ? ' active' : '') + '" onclick="setOrOffice(\'' + o + '\')">' + o + '</button>'; }).join('');
+}
+function openOfficeReport() {
+  _whEnsureFonts();
+  document.getElementById('office-report-modal').style.display = 'flex';
+  orRender();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(orRender);
+}
+function setOrOffice(o) { OR_OFFICE = o; orRender(); }
+async function _orDownload(office) {
+  _whEnsureFonts();
+  try { if (document.fonts && document.fonts.load) await Promise.all([document.fonts.load("48px 'Anton'")]); } catch (e) {}
+  return new Promise(function(res) {
+    var cv = document.createElement('canvas'), d = officeReportData(office); orDraw(cv, d);
+    var MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    cv.toBlob(function(b) {
+      var u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u;
+      l.download = 'Weekly_Report_' + office.replace(/\s+/g, '_') + '_' + MON[d.mon.getMonth()] + '_' + d.mon.getDate() + '_' + d.mon.getFullYear() + '.png';
+      document.body.appendChild(l); l.click(); l.remove(); setTimeout(function() { URL.revokeObjectURL(u); res(); }, 800);
+    }, 'image/png');
+  });
+}
+async function downloadOfficeReport(both) {
+  if (both) { for (var i = 0; i < OR_OFFICES.length; i++) await _orDownload(OR_OFFICES[i]); } else await _orDownload(OR_OFFICE);
+}
+function closeOfficeReport() { document.getElementById('office-report-modal').style.display = 'none'; }
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') { var m = document.getElementById('office-report-modal'); if (m && m.style.display !== 'none') closeOfficeReport(); }
 });
 
 // ── POD SNAPSHOT ─────────────────────────────────────────────────────────────
@@ -8789,6 +9043,7 @@ async function fetchSheetsData(opts) {
       REP_DETAIL_MAP[id] = {
         id:            id,
         status:        String(r['status']          || ''),
+        office:        String(r['office']          || ''),
         status_change: String(r['change']           || ''),
         prev_status:   String(r['previous status'] || ''),
         title_group:   String(r['title group']     || ''),
@@ -8834,7 +9089,7 @@ async function fetchSheetsData(opts) {
     var icRows = sheetsRowsToObjects((await icRes.json()).values || []).map(function(r) {
       var id = String(r['rep id'] || '').trim();
       if (!id || !/^\d+$/.test(id)) return null;
-      return { id, name: String(r['name']||''), office: shortOffice(String(r['office']||'')), combineStatus: String(r['combine status']||''), status: String(r['status']||''), startDate: String(r['start date']||''), endDate: String(r['end date']||''), daysLeft: csvNum(r['days left in combine']), totalSRA: csvNum(r['total sra']), totalCAP: csvNum(r['total cap']), totalIC: csvNum(r['total ic']), sras30: csvNum(r['sras 1st 30 days']) };
+      return { id, name: String(r['name']||''), office: shortOffice(String(r['office']||'')), combineStatus: String(r['combine status']||''), draftDate: String(r['draft date']||''), status: String(r['status']||''), startDate: String(r['start date']||''), endDate: String(r['end date']||''), daysLeft: csvNum(r['days left in combine']), totalSRA: csvNum(r['total sra']), totalCAP: csvNum(r['total cap']), totalIC: csvNum(r['total ic']), sras30: csvNum(r['sras 1st 30 days']) };
     }).filter(Boolean);
     if (icRows.length) { COMBINE2_EMPLOYEES.length = 0; icRows.forEach(function(e){ COMBINE2_EMPLOYEES.push(e); }); }
   } catch(e) { errors.push('In Combine: ' + e.message); }
@@ -8889,6 +9144,17 @@ async function fetchSheetsData(opts) {
                leader: /^(y|yes|true|x|1)$/i.test(String(r['leader'] || '').trim()), oct: cdNum(r['oct sra']) || 0 };
     }).filter(Boolean);
   } catch(e) { errors.push('Countdown: ' + e.message); }
+
+  // ── Promotions (Sheet tab "Promotions": Office, Start Date, End Date, Promotion, Details) ──
+  try {
+    await sleep(350);
+    var prRes = await fetchWithTimeout(sheetsUrl('Promotions'));
+    if (!prRes.ok) throw new Error('HTTP ' + prRes.status);
+    PROMOTIONS = sheetsRowsToObjects((await prRes.json()).values || []).map(function(r) {
+      return { office: String(r['office'] || '').trim(), start: orIso(r['start date']), end: orIso(r['end date']),
+               name: String(r['promotion'] || '').trim(), details: String(r['details'] || '').trim() };
+    }).filter(function(x) { return x.name; });
+  } catch(e) { PROMOTIONS = []; /* tab missing: the report just says no promotion */ }
 
   // ── New Hires ────────────────────────────────────────────────────────────────
   try {
