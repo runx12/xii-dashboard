@@ -7019,7 +7019,11 @@ function ob_openInfoModal(id) {
   document.getElementById('ob-im-name').value = ob_cap(emp.name);
   document.getElementById('ob-im-mobile').value   = emp.mobile        || '';
   document.getElementById('ob-im-idate').value    = ob_toInputDate(emp.interviewDate);
-  document.getElementById('ob-im-office').value   = emp.office        || '';
+  // Keep any office the dropdown doesn't list (otherwise Save would blank it)
+  const imOff = document.getElementById('ob-im-office');
+  const offVal = emp.office || '';
+  if (offVal && ![...imOff.options].some(o => o.value === offVal)) imOff.add(new Option(offVal, offVal));
+  imOff.value = offVal;
   document.getElementById('ob-im-squad').value    = emp.squad         || '';
   document.getElementById('ob-im-referral').value = emp.referral      || '';
   document.getElementById('ob-im-leader').value   = emp.leader        || '';
@@ -7558,8 +7562,9 @@ function ob_openSunrunPanel(eid) {
     'Orange County': 'Orange County',
     'Newport Beach':  'Newport Beach',
     'Riverside':      'Riverside',
+    'Inland OC':      'Inland OC',
   };
-  const office = officeMap[emp.office] || 'Orange County';
+  const office = officeMap[emp.office] || emp.office || 'Orange County';
 
   document.getElementById('sr-rec-name').textContent = emp.name || '';
   document.getElementById('sr-first').textContent    = first;
@@ -9564,6 +9569,7 @@ document.addEventListener('keydown', function(e) {
           <option>Riverside</option>
           <option>Newport Beach</option>
           <option>Orange County</option>
+          <option>Inland OC</option>
         </select></div>
       <div><label style="display:block;font-family:Helvetica Neue,Helvetica,Arial,sans-serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--cyan-dark);margin-bottom:4px;">Leader</label>
         <input id="ob-mf-leader" placeholder="Leader name" style="background:rgba(255,255,255,0.05);border:0.5px solid rgba(170,221,221,0.25);color:var(--off-white);font-family:Helvetica Neue,sans-serif;font-size:15px;padding:10px 12px;outline:none;width:100%;box-sizing:border-box;" onfocus="this.style.borderColor='var(--cyan-light)'" onblur="this.style.borderColor='rgba(170,221,221,0.25)'"></div>
@@ -9718,6 +9724,7 @@ document.addEventListener('keydown', function(e) {
           <option value="Riverside">Riverside</option>
           <option value="Orange County">Orange County</option>
           <option value="Newport Beach">Newport Beach</option>
+          <option value="Inland OC">Inland OC</option>
           <option value="Other">Other</option>
         </select>
       </div>
@@ -9801,6 +9808,7 @@ document.addEventListener('keydown', function(e) {
           <option value="Riverside">Riverside</option>
           <option value="Orange County">Orange County</option>
           <option value="Newport Beach">Newport Beach</option>
+          <option value="Inland OC">Inland OC</option>
           <option value="Other">Other</option>
         </select>
       </div>
