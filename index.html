@@ -6531,7 +6531,7 @@ document.addEventListener('click', function(e){
 let ob_employees = [];
 let ob_sortCol = 'inputDate';
 let ob_sortDir = 'desc';
-const ob_CHECK_COLS = ['i9','pronto','skool','hired','badge','leaderContact','bootcamp'];
+const ob_CHECK_COLS = ['i9','pronto','hired','badge','leaderContact'];
 
 function ob_parseBool(v) {
   if (v === undefined || v === null) return false;
@@ -6715,7 +6715,7 @@ function ob_populateFilters() {
 
 // ── PROGRESS ──────────────────────────────────────────────────────────────────
 function ob_getProgress(emp) {
-  const checks = [emp.infoCall, emp.jobOffer, emp.i9, emp.bgClear, emp.pronto, emp.skool, emp.squadAssign, emp.bootcamp];
+  const checks = [emp.infoCall, emp.jobOffer, emp.i9, emp.bgClear, emp.pronto];
   const done = checks.filter(Boolean).length;
   return { done, total: checks.length, pct: Math.round(done / checks.length * 100) };
 }
@@ -6972,9 +6972,6 @@ function ob_renderTable() {
       <td class="td-check"><span class="check ${emp.i9}" data-eid="${emp.id}" data-field="i9" onclick="ob_toggleCheck(this.dataset.eid,this.dataset.field)">✓</span></td>
       <td class="td-check"><span class="check ${emp.bgClear}" data-eid="${emp.id}" data-field="bgClear" onclick="ob_toggleCheck(this.dataset.eid,this.dataset.field)">✓</span></td>
       <td class="td-check"><span class="check ${emp.pronto}" data-eid="${emp.id}" data-field="pronto" onclick="ob_toggleCheck(this.dataset.eid,this.dataset.field)">✓</span></td>
-      <td class="td-check"><span class="check ${emp.skool}" data-eid="${emp.id}" data-field="skool" onclick="ob_toggleCheck(this.dataset.eid,this.dataset.field)">✓</span></td>
-      <td class="td-check"><span class="check ${emp.squadAssign}" data-eid="${emp.id}" data-field="squadAssign" onclick="ob_toggleCheck(this.dataset.eid,this.dataset.field)">✓</span></td>
-      <td class="td-check"><span class="check ${emp.bootcamp}" data-eid="${emp.id}" data-field="bootcamp" onclick="ob_toggleCheck(this.dataset.eid,this.dataset.field)">✓</span></td>
       <td>${hireDateDisplay}</td>
       <td>${fcDisplay}</td>
     </tr>`;
@@ -7042,9 +7039,9 @@ function ob_openInfoModal(id) {
   document.getElementById('ob-im-pct').style.color = progColor;
   document.getElementById('ob-im-progfill').style.width = p.pct + '%';
   document.getElementById('ob-im-progfill').style.background = progColor;
-  const stepNames  = ['Link ✅','Offer','I9','BG','Chat','Skool','Squad','Bootcamp'];
-  const stepFields = [emp.infoCall, emp.jobOffer, emp.i9, emp.bgClear, emp.pronto, emp.skool, emp.squadAssign, emp.bootcamp];
-  const stepKeys   = ['infoCall','jobOffer','i9','bgClear','pronto','skool','squadAssign','bootcamp'];
+  const stepNames  = ['Link ✅','Offer','I9','BG','Chat'];
+  const stepFields = [emp.infoCall, emp.jobOffer, emp.i9, emp.bgClear, emp.pronto];
+  const stepKeys   = ['infoCall','jobOffer','i9','bgClear','pronto'];
   document.getElementById('ob-im-steps').innerHTML = stepNames.map((s, i) => {
     const style = stepFields[i]
       ? 'color:#2DC48E;border-color:rgba(45,196,142,.4);background:rgba(45,196,142,.08)'
@@ -7160,7 +7157,7 @@ function ob_syncNewHires() {
     }
     if (match.id && !emp.repId) {
       emp.repId = String(match.id);
-      if (emp._sheetRow) sheetsWriteCell('Onboarding', emp._sheetRow, 22, emp.repId);
+      if (emp._sheetRow) sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.repId, emp.repId);
     }
     if (emp.startDate && !emp.bgClear) {
       emp.bgClear = true;
@@ -7183,7 +7180,6 @@ function ob_updateStats() {
   const _el_ob_s_jobOffer = document.getElementById('ob-s-jobOffer'); if (_el_ob_s_jobOffer) _el_ob_s_jobOffer.textContent = all.filter(e => e.jobOffer).length;
   const _el_ob_s_i9 = document.getElementById('ob-s-i9'); if (_el_ob_s_i9) _el_ob_s_i9.textContent = all.filter(e => e.i9).length;
   const _el_ob_s_bgClear = document.getElementById('ob-s-bgClear'); if (_el_ob_s_bgClear) _el_ob_s_bgClear.textContent = all.filter(e => e.bgClear).length;
-  const _el_ob_s_skool = document.getElementById('ob-s-skool'); if (_el_ob_s_skool) _el_ob_s_skool.textContent = all.filter(e => e.skool).length;
 }
 
 // ── DELETE & DUPLICATES ──────────────────────────────────────────────────────
@@ -7233,7 +7229,6 @@ ob_getFiltered = function() {
   });
   return result.filter(emp => dupIds.has(emp.id));
 };
-const ob_SKOOL_MSG = encodeURIComponent('Welcome to Skool Training for XII. Click the link below to start. https://www.skool.com/runxii-5122/about?ref=347d24e94e0a414b86ad3d9dab8cb98a');
 
 function ob_sendSMS(id) {
   const emp = ob_employees.find(e => String(e.id) === id);
@@ -7302,20 +7297,6 @@ function ob_toggleCheck(id, field, statusOverride) {
     ob_bgClearToRoster(emp);
   }
 
-  // Skool checked ON → SMS via clipboard modal
-  if (field === 'skool' && emp[field]) {
-    if (emp.mobile) {
-      xii_sendSMS([{
-        toLabel: ob_cap(emp.name),
-        phone: xii_fmtPhone(emp.mobile),
-        text: decodeURIComponent(ob_SKOOL_MSG),
-        dynamic: false
-      }]);
-    } else {
-      ob_showToast(`⚠ No phone number on file for ${ob_cap(emp.name)}`);
-    }
-  }
-
   // Chat (Pronto) checked ON → Google Chat SMS
   if (field === 'pronto' && emp[field]) {
     if (emp.mobile) {
@@ -7325,14 +7306,6 @@ function ob_toggleCheck(id, field, statusOverride) {
     }
   }
 
-  // Squad Assign checked ON → squad intro SMS
-  if (field === 'squadAssign' && emp[field]) {
-    if (emp.mobile) {
-      ob_sendSquadSMS(emp);
-    } else {
-      ob_showToast(`⚠ No phone number on file for ${ob_cap(emp.name)}`);
-    }
-  }
 }
 
 // ── AUTO-ADD GRADUATED HIRE TO ROSTER ────────────────────────────────────────
@@ -7665,10 +7638,7 @@ function ob_addEmployee() {
     i9: document.getElementById('ob-f-i9').checked,
     bgClear: document.getElementById('ob-f-bgClear').checked,
     pronto: document.getElementById('ob-f-pronto').checked,
-    skool: document.getElementById('ob-f-skool').checked,
-    squadAssign: document.getElementById('ob-f-squadAssign').checked,
     hired: document.getElementById('ob-f-hired-cb').checked,
-    bootcamp: document.getElementById('ob-f-bootcamp').checked,
     repId: '',
   };
   ob_employees.unshift(emp);
@@ -7683,17 +7653,17 @@ function ob_addEmployee() {
   // reset form
   ['ob-f-name','ob-f-mobile','ob-f-email','ob-f-interview','ob-f-start','ob-f-office','ob-f-referral','ob-f-leader','ob-f-address','ob-f-notes','ob-f-squad']
     .forEach(id => { document.getElementById(id).value = ''; });
-  ['ob-f-infoCall','ob-f-jobOffer','ob-f-i9','ob-f-bgClear','ob-f-pronto','ob-f-skool','ob-f-squadAssign','ob-f-hired-cb','ob-f-bootcamp']
+  ['ob-f-infoCall','ob-f-jobOffer','ob-f-i9','ob-f-bgClear','ob-f-pronto','ob-f-hired-cb']
     .forEach(id => { document.getElementById(id).checked = false; });
 }
 
 // ── EXPORT ──────────────────────────────────────────────────────────────────
 function ob_exportCSV() {
-  const header = ',name,mobile,referral_name,leader,Pro/Squad,Office,Home Email,Address,First Contact,Interview Date,Link,Offer,I9,BG Clear,Chat,Skool,Squad Assign,Bootcamp,Hire Date,Notes';
+  const header = ',name,mobile,referral_name,leader,Pro/Squad,Office,Home Email,Address,First Contact,Interview Date,Link,Offer,I9,BG Clear,Chat,Hire Date,Notes';
   const rows = ob_employees.map(e => [
     e.status, e.name, e.mobile, e.referral, e.leader, e.squad,
     e.office, e.homeEmail||'', e.address, e.inputDate||'', e.interviewDate,
-    e.infoCall, e.jobOffer, e.i9, e.bgClear, e.pronto, e.skool, e.squadAssign, e.bootcamp,
+    e.infoCall, e.jobOffer, e.i9, e.bgClear, e.pronto,
     e.startDate, e.notes
   ].map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(','));
   const blob = new Blob([[header, ...rows].join('\n')], {type:'text/csv'});
@@ -8763,7 +8733,8 @@ function onboardRowToEmployee(r, idx) {
   // Field names match ob_rowToEmployee exactly so rendering works unchanged
   // Sheet columns: status,name,mobile,referral,leader,squad,office,
   //   email,address,hire date,interview date,
-  //   step 1,step 2,step 3,step 4,step 5,step 6,step 7,step 8,step 9,notes
+  //   step 1 (ConveYour),step 2 (Job Offer),step 3 (I9),step 4 (BG Check),step 5 (Chat),
+  //   step 6 (Hire Date),notes,rep id   — Skool/Squad Assign/Bootcamp removed Dec 2026
   var name = String(r['name'] || '');
   if (!name) return null;
   var id = r['rep id'] || r['id'] || (Date.now() + idx);
@@ -8786,10 +8757,8 @@ function onboardRowToEmployee(r, idx) {
     i9:            sheetsBool(r['step 3']),
     bgClear:       sheetsBool(r['step 4']),
     pronto:        sheetsBool(r['step 5']),
-    skool:         sheetsBool(r['step 6']),
-    squadAssign:   sheetsBool(r['step 7']),
-    bootcamp:      sheetsBool(r['step 8']),
-    startDate:     sheetsSerialToDate(r['step 9']),
+    // Hire Date: 'step 6' in the new layout; falls back to 'step 9' if the sheet hasn't been changed yet
+    startDate:     sheetsSerialToDate(r['step 9'] !== undefined ? r['step 9'] : r['step 6']),
     notes:         String(r['notes'] || ''),
     hired:         false,
     repId:         String(r['rep id'] || '')
@@ -9606,7 +9575,6 @@ document.addEventListener('keydown', function(e) {
   <div class="stat"><span class="stat-val" id="ob-s-jobOffer" style="color:var(--off-white)">0</span><span class="stat-lbl">Offer</span></div>
   <div class="stat"><span class="stat-val" id="ob-s-i9" style="color:var(--off-white)">0</span><span class="stat-lbl">I9</span></div>
   <div class="stat"><span class="stat-val" id="ob-s-bgClear" style="color:var(--off-white)">0</span><span class="stat-lbl">BG Clear</span></div>
-  <div class="stat"><span class="stat-val" id="ob-s-skool" style="color:var(--off-white)">0</span><span class="stat-lbl">Skool</span></div>
   <div style="margin-left:auto;">
     <button class="btn btn-outline" style="font-size:13px;" onclick="ob_exportCSV()">⬇ Export CSV</button>
   </div>
@@ -9674,9 +9642,6 @@ document.addEventListener('keydown', function(e) {
         <th class="th-check">I9</th>
         <th class="th-check">BG</th>
         <th class="th-check">Chat</th>
-        <th class="th-check">Skool</th>
-        <th class="th-check">Squad</th>
-        <th class="th-check">Bootcamp</th>
         <th onclick="ob_sortBy('startDate')" data-col="startDate">Hire Date<i class="sort-icon"></i></th>
         <th onclick="ob_sortBy('inputDate')" data-col="inputDate">First Contact<i class="sort-icon"></i></th>
       </tr>
@@ -9854,10 +9819,7 @@ document.addEventListener('keydown', function(e) {
           <label class="cb-item"><input type="checkbox" id="ob-f-i9"> I9</label>
           <label class="cb-item"><input type="checkbox" id="ob-f-bgClear"> BG Clear</label>
           <label class="cb-item"><input type="checkbox" id="ob-f-pronto"> Chat</label>
-          <label class="cb-item"><input type="checkbox" id="ob-f-skool"> Skool</label>
-          <label class="cb-item"><input type="checkbox" id="ob-f-squadAssign"> Squad Assign</label>
           <label class="cb-item"><input type="checkbox" id="ob-f-hired-cb"> Hired</label>
-          <label class="cb-item"><input type="checkbox" id="ob-f-bootcamp"> Bootcamp</label>
         </div>
       </div>
     </div>
@@ -10843,9 +10805,7 @@ async function sheetsArchiveToOffboarding(emp) {
     emp.i9          ? 'TRUE' : 'FALSE',
     emp.bgClear     ? 'TRUE' : 'FALSE',
     emp.pronto      ? 'TRUE' : 'FALSE',
-    emp.skool       ? 'TRUE' : 'FALSE',
-    emp.squadAssign ? 'TRUE' : 'FALSE',
-    emp.bootcamp    ? 'TRUE' : 'FALSE',
+    '', '', '',   // old Skool / Squad Assign / Bootcamp columns — kept blank so the Offboarding tab stays aligned
     emp.startDate     || '',
     emp.notes         || '',
     now,
@@ -10910,9 +10870,6 @@ async function sendDeleteNotification(emp) {
       ['I9',           emp.i9],
       ['BG Clear',     emp.bgClear],
       ['Pronto/Chat',  emp.pronto],
-      ['Skool',        emp.skool],
-      ['Squad Assign', emp.squadAssign],
-      ['Bootcamp',     emp.bootcamp],
     ].map(function(s){ return s[0] + ': ' + (s[1] ? '✓' : '✗'); }).join('\n'),
     '',
     '── NOTES ───────────────────────────────────────',
@@ -11096,12 +11053,10 @@ const OB_COL = {
   jobOffer:   13,  // step 2
   i9:         14,  // step 3
   bgClear:    15,  // step 4
-  pronto:     16,  // step 5
-  skool:      17,  // step 6
-  squadAssign:18,  // step 7
-  bootcamp:   19,  // step 8
-  startDate:  20,  // step 9
-  notes:      21
+  pronto:     16,  // step 5 (Chat)
+  startDate:  17,  // step 6 (Hire Date)
+  notes:      18,
+  repId:      19
 };
 
 // Convert col number to A1 letter (1=A, 2=B … 26=Z)
@@ -11338,9 +11293,6 @@ async function sheetsSaveNewHire(emp) {
     emp.i9          ? 'TRUE' : 'FALSE',
     emp.bgClear     ? 'TRUE' : 'FALSE',
     emp.pronto      ? 'TRUE' : 'FALSE',
-    emp.skool       ? 'TRUE' : 'FALSE',
-    emp.squadAssign ? 'TRUE' : 'FALSE',
-    emp.bootcamp    ? 'TRUE' : 'FALSE',
     emp.startDate    || '',
     emp.notes        || ''
   ];
@@ -11719,26 +11671,6 @@ function ob_sendChatSMS(emp) {
   }]);
 }
 
-// ── SQUAD ASSIGN SMS ──────────────────────────────────────────────────────────
-// Fires when Squad Assign checkbox is checked.
-// Pulls squad name, leader name, and leader mobile from SQUAD_DB.
-function ob_sendSquadSMS(emp) {
-  const name        = ob_cap(emp.name) || 'there';
-  const phone       = emp.mobile || '';
-  const squadKey    = emp.squad || emp.leader || '';
-  const squadData   = SQUAD_DB[squadKey] || {};
-  const squadName   = squadKey || 'your squad';
-  const leaderName  = ob_cap(squadData.leader || squadKey || 'your leader');
-  const leaderMobile = squadData.leader_mobile || '';
-  const leaderDisplay = leaderMobile ? xii_fmtPhone(leaderMobile) : '(see your leader)';
-  const text = `You have been added to ${squadName}. Your leader is ${leaderName} and their number is ${leaderDisplay}. Please reach out to them to schedule a shadow shift.`;
-  xii_sendSMS([{
-    toLabel: name,
-    phone: xii_fmtPhone(phone),
-    text,
-    dynamic: false
-  }]);
-}
 </script>
 
 <!-- ── XII SMS MODAL ── -->
