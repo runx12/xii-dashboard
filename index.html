@@ -5280,9 +5280,16 @@ function saveNewEmployee(){
   rosterSortMode='name';
   document.getElementById('roster-sort-name').classList.add('active');
   document.getElementById('roster-sort-squad').classList.remove('active');
-  // Roster sheet columns: Employee ID, Name, Role, Office, Squad, Mobile, Email, Address
-  var row = [newEmp.id, newEmp.name, newEmp.role||'Sales Manager', newEmp.office||'', newEmp.squad||'', newEmp.mobile||'', newEmp.email||'', ''];
-  sheetsAppendRow('Roster', row).then(function(ok){ if(ok) showSyncBanner('\u2713 ' + newEmp.name + ' added to Roster'); });
+  // Written by header name (see rosterAppend), so column order on the sheet doesn't matter
+  rosterAppend({
+    id:     newEmp.id,
+    name:   newEmp.name,
+    role:   newEmp.role || 'Sales Manager',
+    office: newEmp.office || '',
+    squad:  newEmp.squad || '',
+    mobile: newEmp.mobile || '',
+    email:  newEmp.email || ''
+  }).then(function(ok){ if(ok) showSyncBanner('\u2713 ' + newEmp.name + ' added to Roster'); });
   // Dismiss the warning card if triggered from a warning button
   if (window._pendingUnmatchedId) {
     rosterUnmatchedDismiss(window._pendingUnmatchedId);
@@ -5465,17 +5472,16 @@ function updateField(id, field, value){
 }
 
 // ── POD MANAGEMENT ──────────────────────────────────────────────────────────
-// Pod = a user-defined sub-group within a squad (stored in Roster col J)
-const ROSTER_POD_COL = 10; // Column J in Sheets (1-indexed)
+// Pod = a user-defined sub-group within a squad (stored in the Roster "Pod" column)
 
 function setPod(id, podName) {
   const emp = ROSTER_EMPLOYEES.find(e => String(e.id) === String(id));
   if (!emp) return;
   emp.pod = (podName || '').trim();
   renderRoster();
-  // Persist to Sheets col J if we have a sheet row reference
+  // Persist to the Roster "Pod" column (found by header) if we have a sheet row reference
   if (emp._sheetRow) {
-    sheetsWriteCell('Roster', emp._sheetRow, ROSTER_POD_COL, emp.pod)
+    rosterWriteField(emp, 'pod', emp.pod)
       .then(ok => { if (ok) showSyncBanner('✓ Pod updated for ' + emp.name); });
   } else {
     showSyncBanner('✓ Pod updated (sign in to save permanently)');
@@ -5511,7 +5517,7 @@ function deleteEmployee(id){
     showSyncBanner('🗑 ' + (emp.name || 'Employee') + ' moved to Terminated log');
     // Archive to Terminated tab, then delete from Roster sheet
     sheetsArchiveToTerminated(emp).then(function(ok) {
-      if (ok && emp._sheetRow) sheetsDeleteRosterRow(emp._sheetRow);
+      if (ok && emp._sheetRow) rosterResolveRow(emp).then(function(row) { if (row) sheetsDeleteRosterRow(row); });
     });
     // Send email notification (same as onboarding deletes)
     sendDeleteNotification(emp);
@@ -7102,29 +7108,27 @@ function ob_sendToRoster(id) {
     role:      'Sales Manager',
     office:    emp.office    || '',
     squad:     emp.squad     || '',
+    leader:    emp.leader    || '',
     pod:       '',
     mobile:    emp.mobile    || '',
-    email:     emp.homeEmail || '',
+    email:     '',            // left blank — Onboarding only has a personal email; add the Sunrun email later
     address:   emp.address   || '',
     recruiter: emp.referral  || '',
     status:    'Active'
   };
   ROSTER_EMPLOYEES.unshift(newRep);
-  // Roster sheet columns: Employee ID, Name, Role, Office, Squad, Pod, Mobile, Email, Address, Recruiter, Training_Room
-  var rosterRow = [
-    newRep.id,
-    newRep.name,
-    newRep.role,
-    newRep.office,
-    newRep.squad,
-    newRep.pod,
-    newRep.mobile,
-    newRep.email,
-    newRep.address,
-    newRep.recruiter,
-    ''  // Training_Room — not available in Onboarding data
-  ];
-  sheetsAppendRow('Roster', rosterRow).then(function(ok) {
+  // Written by header name (see rosterAppend), so column order on the sheet doesn't matter
+  rosterAppend({
+    id:        newRep.id,
+    name:      newRep.name,
+    leader:    newRep.leader,
+    role:      newRep.role,
+    office:    newRep.office,
+    squad:     newRep.squad,
+    mobile:    newRep.mobile,
+    address:   newRep.address,
+    recruiter: newRep.recruiter
+  }).then(function(ok) {
     if (ok) showSyncBanner('✓ ' + newRep.name + ' added to Roster');
   });
   ob_closeInfoModal();
@@ -7207,7 +7211,7 @@ function ob_deleteEmployee(id) {
   ob_showToast(`🗑 ${ob_cap(emp.name)} removed`);
   // Archive to Offboarding tab, then delete from Onboarding
   sheetsArchiveToOffboarding(emp).then(function(ok) {
-    if (ok && emp._sheetRow) sheetsDeleteRow(emp._sheetRow);
+    if (ok && emp._sheetRow) obResolveRow(emp).then(function(row) { if (row) sheetsDeleteRow(row); });
   });
   // Also send email notification (best-effort)
   sendDeleteNotification(emp);
@@ -8657,11 +8661,13 @@ function sheetsBool(v) {
 }
 
 function rosterRowToEmployee(r) {
-  // Sheet headers: Employee ID, Name, Role, Office, Squad, Pod, Mobile, Email, Address, Recruiter, Training_Room
+  // Columns are read by header name, so their order on the sheet doesn't matter
   return {
     id:        String(r['employee id'] || r['rep id'] || r['id'] || ''),
     _sheetRow: r._sheetRow || null,
+    _sheetName: String(r['name'] || ''),   // as in the sheet — used by the Roster row guard
     name:      String(r['name'] || ''),
+    leader:    String(r['leader'] || ''),
     office:    shortOffice(String(r['office'] || '')),
     squad:     String(r['squad'] || ''),
     role:      String(r['role'] || 'Sales Manager'),
@@ -11231,6 +11237,110 @@ async function obWriteCells(emp, pairs) {
   return ok;
 }
 function obWriteCell(emp, col, value) { return obWriteCells(emp, [[col, value]]); }
+
+// ── ROSTER: write by header name ─────────────────────────────────────────────
+// The Roster tab is shared, so columns can be added or moved. Every Roster write
+// looks up the header row first and puts each value under its header. Before
+// writing to or deleting an existing row, it confirms the row still holds the
+// same person (Rep ID + name), the same way the Onboarding guard does.
+const ROSTER_FIELD_HEADERS = {
+  id:           ['id', 'employee id', 'rep id'],
+  name:         ['name'],
+  leader:       ['leader'],
+  role:         ['role'],
+  office:       ['office'],
+  squad:        ['squad'],
+  pod:          ['pod'],
+  mobile:       ['mobile', 'phone'],
+  email:        ['email'],
+  address:      ['address'],
+  recruiter:    ['recruiter'],
+  trainingRoom: ['training_room', 'training room']
+};
+async function rosterHeaders() {
+  var v = await obReadRange('Roster!1:1');
+  return (v[0] || []).map(function(h) { return String(h).trim().toLowerCase(); });
+}
+function rosterColFor(headers, field) {
+  var names = ROSTER_FIELD_HEADERS[field] || [String(field).toLowerCase()];
+  for (var k = 0; k < names.length; k++) {
+    var i = headers.indexOf(names[k]);
+    if (i > -1) return i + 1;
+  }
+  return 0;
+}
+// Append a new Roster row. fields = { id, name, leader, role, ... } — any field
+// whose header isn't on the sheet is skipped; columns not listed are left blank.
+async function rosterAppend(fields) {
+  if (!sheetsAuthToken) {
+    showSyncBanner('Sign in to enable edits  →  click "Enable Edits"', true);
+    return false;
+  }
+  try {
+    var headers = await rosterHeaders();
+    if (!rosterColFor(headers, 'id') || !rosterColFor(headers, 'name')) {
+      showSyncBanner('Not saved: Roster header row is missing "id" or "Name"', true);
+      return false;
+    }
+    var row = headers.map(function() { return ''; });
+    Object.keys(fields).forEach(function(f) {
+      var c = rosterColFor(headers, f);
+      if (c) row[c - 1] = (fields[f] === null || fields[f] === undefined) ? '' : fields[f];
+    });
+    return await sheetsAppendRow('Roster', row);
+  } catch (e) {
+    console.error('[Sheets] rosterAppend:', e.message);
+    showSyncBanner('Not saved: could not read the Roster headers', true);
+    return false;
+  }
+}
+// Find this person's current Roster row (Rep ID + name; Rep ID alone if unique).
+async function rosterResolveRow(emp, headers) {
+  if (!emp || !emp._sheetRow || !sheetsAuthToken) return null;
+  headers = headers || await rosterHeaders();
+  var idCol = rosterColFor(headers, 'id'), nameCol = rosterColFor(headers, 'name');
+  if (!idCol || !nameCol) return null;
+  var idL = colLetter(idCol), nmL = colLetter(nameCol);
+  var ids   = await obReadRange('Roster!' + idL + '1:' + idL);
+  var names = await obReadRange('Roster!' + nmL + '1:' + nmL);
+  var myId = String(emp.id || '').trim(), myNm = obNorm(emp._sheetName !== undefined ? emp._sheetName : emp.name);
+  function idAt(r)   { return String((ids[r - 1]   || [])[0] || '').trim(); }
+  function nameAt(r) { return obNorm((names[r - 1] || [])[0]); }
+  if (idAt(emp._sheetRow) === myId && nameAt(emp._sheetRow) === myNm) return emp._sheetRow;
+  var both = [], idOnly = [];
+  var last = Math.max(ids.length, names.length);
+  for (var r = 2; r <= last; r++) {
+    if (idAt(r) !== myId) continue;
+    idOnly.push(r);
+    if (nameAt(r) === myNm) both.push(r);
+  }
+  var hit = both.length === 1 ? both[0] : (both.length === 0 && idOnly.length === 1 ? idOnly[0] : null);
+  if (hit) {
+    if (hit !== emp._sheetRow) console.warn('[Sheets] Roster: ' + emp.name + ' moved from row ' + emp._sheetRow + ' to ' + hit);
+    emp._sheetRow = hit;
+    return hit;
+  }
+  showSyncBanner('Not saved: ' + (emp.name || 'row') + ' could not be found for certain in Roster — reload the dashboard', true);
+  return null;
+}
+async function rosterWriteField(emp, field, value) {
+  if (!sheetsAuthToken) {
+    showSyncBanner('Sign in to enable edits  →  click "Enable Edits"', true);
+    return false;
+  }
+  try {
+    var headers = await rosterHeaders();
+    var col = rosterColFor(headers, field);
+    if (!col) { showSyncBanner('Not saved: Roster has no "' + field + '" column', true); return false; }
+    var row = await rosterResolveRow(emp, headers);
+    if (!row) return false;
+    return await sheetsWriteCell('Roster', row, col, value);
+  } catch (e) {
+    console.error('[Sheets] rosterWriteField:', e.message);
+    showSyncBanner('Not saved: could not confirm the Roster row — reload the dashboard', true);
+    return false;
+  }
+}
 
 // ── CORE WRITE: single-cell update ───────────────────────────────────────────
 async function sheetsWriteCell(tab, row, col, value) {
