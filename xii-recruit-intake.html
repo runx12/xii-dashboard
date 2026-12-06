@@ -138,6 +138,15 @@ body::before{
 
 .runx-text .cx{color:var(--cyan);}
 
+.bar-right{display:flex;align-items:center;gap:14px;}
+.login-btn{
+  font-family:var(--fb);font-size:11px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;text-decoration:none;
+  color:var(--cyan);border:1px solid rgba(170,221,221,.45);
+  padding:9px 14px;border-radius:4px;line-height:1;white-space:nowrap;
+  transition:background .2s,color .2s;
+}
+.login-btn:hover,.login-btn:focus-visible{background:var(--cyan);color:var(--blk);outline:none;}
 .oc-tag{
   font-size:9px;font-weight:600;
   letter-spacing:2.5px;text-transform:uppercase;
@@ -626,7 +635,10 @@ body::before{
         <div class="bar-sep"></div>
         <span class="runx-text">RUN<span class="cx">X</span></span>
       </div>
-      <div class="oc-tag">OC · CA</div>
+      <div class="bar-right">
+        <div class="oc-tag">OC · CA</div>
+        <a class="login-btn" href="https://runx12.github.io/sunrun/onboard">Log in</a>
+      </div>
     </div>
 
     <!-- Hero photo -->
@@ -735,25 +747,25 @@ body::before{
 
         <div class="dk-grid">
           <div class="dko">
-            <input type="radio" name="dk" id="dk0" value="0-1 years">
+            <input type="radio" name="dk" id="dk0" value="0 years">
             <label for="dk0">
-              <span class="dkv">0–1</span>
+              <span class="dkv">0</span>
               <span class="dks">Years</span>
               <span class="dkd"></span>
             </label>
           </div>
           <div class="dko">
-            <input type="radio" name="dk" id="dk2" value="2-4 years">
+            <input type="radio" name="dk" id="dk2" value="1-2 years">
             <label for="dk2">
-              <span class="dkv">2–4</span>
+              <span class="dkv">1–2</span>
               <span class="dks">Years</span>
               <span class="dkd"></span>
             </label>
           </div>
           <div class="dko">
-            <input type="radio" name="dk" id="dk5" value="5+ years">
+            <input type="radio" name="dk" id="dk5" value="3+ years">
             <label for="dk5">
-              <span class="dkv">5+</span>
+              <span class="dkv">3+</span>
               <span class="dks">Years</span>
               <span class="dkd"></span>
             </label>
