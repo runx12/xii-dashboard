@@ -7069,14 +7069,16 @@ function ob_saveInfoModal() {
   emp.leader        = document.getElementById('ob-im-leader').value.trim();
   emp.notes         = document.getElementById('ob-im-notes').value.trim();
   if (emp._sheetRow) {
-    sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.name,          emp.name);
-    sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.mobile,        emp.mobile);
-    sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.interviewDate, emp.interviewDate);
-    sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.office,        emp.office);
-    sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.squad,         emp.squad);
-    sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.referral,      emp.referral);
-    sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.leader,        emp.leader);
-    sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.notes,         emp.notes);
+    obWriteCells(emp, [
+      [OB_COL.name,          emp.name],
+      [OB_COL.mobile,        emp.mobile],
+      [OB_COL.interviewDate, emp.interviewDate],
+      [OB_COL.office,        emp.office],
+      [OB_COL.squad,         emp.squad],
+      [OB_COL.referral,      emp.referral],
+      [OB_COL.leader,        emp.leader],
+      [OB_COL.notes,         emp.notes]
+    ]);
   }
   ob_closeInfoModal();
   ob_showToast('✓ ' + ob_cap(emp.name) + ' — saved');
@@ -7089,7 +7091,7 @@ function ob_sendToRoster(id) {
   if (!emp) return;
   if (!confirm('Send ' + ob_cap(emp.name) + ' to Roster and mark as Hired?')) return;
   emp.status = 'Hired';
-  if (emp._sheetRow) sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.status, 'Hired');
+  if (emp._sheetRow) obWriteCell(emp, OB_COL.status, 'Hired');
   const newRep = {
     id:        emp.repId || ('ob_' + Date.now()),
     name:      ob_cap(emp.name),
@@ -7134,34 +7136,41 @@ function ob_deleteFromModal() {
 }
 
 // ── NEW HIRES SYNC ──────────────────────────────────────────────────────────
+// Strict match: first AND last name must be equal as whole words
+// (punctuation and Jr/Sr/II/III/IV ignored). Middle names may differ.
+function ob_nameTokens(s) {
+  const SUFFIX = ['jr','sr','ii','iii','iv','v'];
+  return String(s || '').toLowerCase().replace(/[^a-z\s'-]/g, ' ').replace(/['-]/g, '')
+    .split(/\s+/).filter(t => t && !SUFFIX.includes(t));
+}
 function ob_nameMatch(a, b) {
-  const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  const na = norm(a), nb = norm(b);
-  if (!na || !nb) return false;
-  const tokA = na.split(' '), tokB = nb.split(' ');
-  const firstA = tokA[0], lastA = tokA[tokA.length - 1];
-  const firstB = tokB[0], lastB = tokB[tokB.length - 1];
-  const aInB = nb.includes(firstA) && nb.includes(lastA);
-  const bInA = na.includes(firstB) && na.includes(lastB);
-  return aInB || bInA;
+  const ta = ob_nameTokens(a), tb = ob_nameTokens(b);
+  if (ta.length < 2 || tb.length < 2) return false;
+  return ta[0] === tb[0] && ta[ta.length - 1] === tb[tb.length - 1];
 }
 
 function ob_syncNewHires() {
   if (!NEW_HIRE_EMPLOYEES.length || !ob_employees.length) return;
+  // Rep IDs already on an Onboarding row — never hand the same ID to a second person
+  const usedIds = new Set(ob_employees.map(e => String(e.repId || '').trim()).filter(Boolean));
   ob_employees.forEach(function(emp) {
-    const match = NEW_HIRE_EMPLOYEES.find(function(nh) { return ob_nameMatch(emp.name, nh.name); });
-    if (!match) return;
+    const matches = NEW_HIRE_EMPLOYEES.filter(function(nh) { return ob_nameMatch(emp.name, nh.name); });
+    if (matches.length !== 1) return;            // none, or ambiguous → leave for manual entry
+    const match = matches[0];
+    const matchId = String(match.id || '').trim();
+    if (!emp.repId && matchId && usedIds.has(matchId)) return;   // ID belongs to someone else
     if (match.hireDate && !emp.startDate) {
       emp.startDate = match.hireDate;
-      if (emp._sheetRow) sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.startDate, emp.startDate);
+      obWriteCell(emp, OB_COL.startDate, emp.startDate);
     }
-    if (match.id && !emp.repId) {
-      emp.repId = String(match.id);
-      if (emp._sheetRow) sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.repId, emp.repId);
+    if (matchId && !emp.repId) {
+      emp.repId = matchId;
+      usedIds.add(matchId);
+      obWriteCell(emp, OB_COL.repId, emp.repId);
     }
     if (emp.startDate && !emp.bgClear) {
       emp.bgClear = true;
-      if (emp._sheetRow) sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.bgClear, 'TRUE');
+      obWriteCell(emp, OB_COL.bgClear, 'TRUE');
     }
   });
 }
@@ -8741,6 +8750,8 @@ function onboardRowToEmployee(r, idx) {
   return {
     id:            id,
     _sheetRow:     r._sheetRow || null,
+    _sheetName:    name,                          // as currently in the sheet — used by the row guard
+    _sheetMobile:  String(r['mobile'] || ''),
     status:        String(r['status'] || ''),
     name:          name,
     mobile:        String(r['mobile'] || ''),
@@ -8853,6 +8864,15 @@ async function fetchSheetsData(opts) {
       var obRows = sheetsRowsToObjects(oJson.values || [])
                      .map(function(r, i) { return onboardRowToEmployee(r, i); })
                      .filter(Boolean);
+      // Two rows sharing a Rep ID would share an id, and clicks/edits would hit the wrong person
+      var seenIds = {};
+      obRows.forEach(function(e) {
+        var k = String(e.id);
+        if (seenIds[k]) {
+          console.warn('[Onboarding] duplicate Rep ID ' + k + ' on rows ' + seenIds[k] + ' and ' + e._sheetRow);
+          e.id = 'row_' + e._sheetRow;
+        } else seenIds[k] = e._sheetRow;
+      });
       if (obRows.length > 0) {
         ob_employees.length = 0;
         obRows.forEach(function(e) { ob_employees.push(e); });
@@ -11178,6 +11198,62 @@ function flushWriteQueue() {
   q.forEach(function(fn) { fn(); });
 }
 
+// ── ONBOARDING ROW GUARD ─────────────────────────────────────────────────────
+// Rows can move in the sheet (sorting, filtering, deleting rows) while the
+// dashboard is open. Before writing, confirm the row still holds this person
+// (by mobile, then name). If it moved, find the new row; if it can't be found
+// for certain, don't write.
+function obNorm(s)  { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+function obPhone(s) { return String(s || '').replace(/\D/g, '').slice(-10); }
+async function obReadRange(range) {
+  var url = 'https://sheets.googleapis.com/v4/spreadsheets/' + SHEETS_ID
+          + '/values/' + encodeURIComponent(range);
+  var res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + sheetsAuthToken } });
+  if (!res.ok) throw new Error('read ' + res.status);
+  var j = await res.json();
+  return j.values || [];
+}
+function obRowIsEmp(cells, emp) {
+  var nm = obNorm(cells[0]), ph = obPhone(cells[1]);
+  var myPh = obPhone(emp._sheetMobile !== undefined ? emp._sheetMobile : emp.mobile);
+  var myNm = obNorm(emp._sheetName !== undefined ? emp._sheetName : emp.name);
+  if (myPh.length >= 9 && ph.length >= 9) return ph === myPh;
+  return !!myNm && nm === myNm;
+}
+async function obResolveRow(emp) {
+  if (!emp || !emp._sheetRow || !sheetsAuthToken) return emp && emp._sheetRow;
+  try {
+    var cur = await obReadRange('Onboarding!B' + emp._sheetRow + ':C' + emp._sheetRow);
+    if (obRowIsEmp(cur[0] || [], emp)) return emp._sheetRow;
+    var all = await obReadRange('Onboarding!B1:C');
+    var hits = [];
+    all.forEach(function(r, i) { if (i >= 2 && obRowIsEmp(r, emp)) hits.push(i + 1); });
+    if (hits.length === 1) {
+      console.warn('[Sheets] ' + emp.name + ' moved from row ' + emp._sheetRow + ' to ' + hits[0]);
+      emp._sheetRow = hits[0];
+      return hits[0];
+    }
+    showSyncBanner('Not saved: ' + (emp.name || 'row') + ' moved in the sheet — reload the dashboard', true);
+    return null;
+  } catch (e) {
+    console.error('[Sheets] obResolveRow:', e.message);
+    showSyncBanner('Not saved: could not confirm the row — reload the dashboard', true);
+    return null;
+  }
+}
+// Write one or more Onboarding cells for this person: pairs = [[col, value], ...]
+async function obWriteCells(emp, pairs) {
+  var row = await obResolveRow(emp);
+  if (!row) return false;
+  var ok = true;
+  for (var k = 0; k < pairs.length; k++) {
+    ok = (await sheetsWriteCell('Onboarding', row, pairs[k][0], pairs[k][1])) && ok;
+  }
+  if (ok) { emp._sheetName = emp.name; emp._sheetMobile = emp.mobile; }
+  return ok;
+}
+function obWriteCell(emp, col, value) { return obWriteCells(emp, [[col, value]]); }
+
 // ── CORE WRITE: single-cell update ───────────────────────────────────────────
 async function sheetsWriteCell(tab, row, col, value) {
   if (!sheetsAuthToken) {
@@ -11263,14 +11339,14 @@ async function sheetsSaveCheckbox(emp, field) {
   if (!emp._sheetRow) return;
   var col = OB_COL[field];
   if (!col) return;
-  var ok = await sheetsWriteCell('Onboarding', emp._sheetRow, col, emp[field] ? (field === 'infoCall' ? 'YES' : 'TRUE') : 'FALSE');
+  var ok = await obWriteCell(emp, col, emp[field] ? (field === 'infoCall' ? 'YES' : 'TRUE') : 'FALSE');
   if (ok) showSyncBanner('✓ Saved');
 }
 
 // Called after ob_editStatusCell updates status
 async function sheetsSaveStatus(emp) {
   if (!emp._sheetRow) return;
-  var ok = await sheetsWriteCell('Onboarding', emp._sheetRow, OB_COL.status, emp.status || '');
+  var ok = await obWriteCell(emp, OB_COL.status, emp.status || '');
   if (ok) showSyncBanner('✓ Status saved');
 }
 
