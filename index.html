@@ -6714,8 +6714,14 @@ function ob_populateFilters() {
 }
 
 // ── PROGRESS ──────────────────────────────────────────────────────────────────
+// Offer sent is now read from Status (the Job Offer checkbox was removed Dec 2026)
+function ob_offerSent(emp) {
+  const st = String(emp.status || '').trim().toUpperCase();
+  return st === 'OFFER SENT' || st === 'HIRED';
+}
+
 function ob_getProgress(emp) {
-  const checks = [emp.infoCall, emp.jobOffer, emp.i9, emp.bgClear, emp.pronto];
+  const checks = [emp.infoCall, ob_offerSent(emp), emp.i9, emp.bgClear, emp.pronto];
   const done = checks.filter(Boolean).length;
   return { done, total: checks.length, pct: Math.round(done / checks.length * 100) };
 }
@@ -6956,7 +6962,7 @@ function ob_renderTable() {
       <td style="text-align:center;white-space:nowrap;padding:4px 8px;">
         <button class="btn-sunrun${emp.i9 ? ' btn-sunrun--dim' : ''}" data-eid="${emp.id}" onclick="event.stopPropagation();${emp.i9 ? '' : 'ob_openSunrunPanel(this.dataset.eid)'}" title="${emp.i9 ? 'I9 complete \u2014 already submitted' : 'Submit to Sunrun'}"${emp.i9 ? ' disabled' : ''}>CONVEY</button>
       </td>
-      <td class="editable" data-eid="${emp.id}" onclick="ob_editStatusCell(this,this.dataset.eid)">${ob_statusBadge(emp.status)}${(emp.status||'').toUpperCase()==='HIRED'&&(!emp.jobOffer||!emp.bgClear)?'<span title="Status is HIRED but Offer or BG not checked" style="margin-left:5px;color:#F05252;font-size:11px;cursor:default;">⚠</span>':''}</td>
+      <td class="editable" data-eid="${emp.id}" onclick="ob_editStatusCell(this,this.dataset.eid)">${ob_statusBadge(emp.status)}${(emp.status||'').toUpperCase()==='HIRED'&&!emp.bgClear?'<span title="Status is HIRED but BG Check is not checked" style="margin-left:5px;color:#F05252;font-size:11px;cursor:default;">⚠</span>':''}</td>
       <td class="name-cell" style="cursor:pointer;" data-eid="${emp.id}" onclick="ob_openInfoModal(this.dataset.eid)">
         <div style="font-weight:600;font-size:15px;">${ob_cap(emp.name)}${dupeTag}</div>
         <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
@@ -6968,7 +6974,6 @@ function ob_renderTable() {
       </td>
       <td style="color:var(--text-muted);font-size:13px;white-space:nowrap;">${leaderDisplay}</td>
       <td class="td-check"><span class="check ${emp.infoCall}" data-eid="${emp.id}" data-field="infoCall" onclick="ob_toggleCheck(this.dataset.eid,this.dataset.field)">✓</span></td>
-      <td class="td-check"><span class="check ${emp.jobOffer}" data-eid="${emp.id}" data-field="jobOffer" onclick="ob_toggleCheck(this.dataset.eid,this.dataset.field)">✓</span></td>
       <td class="td-check"><span class="check ${emp.i9}" data-eid="${emp.id}" data-field="i9" onclick="ob_toggleCheck(this.dataset.eid,this.dataset.field)">✓</span></td>
       <td class="td-check"><span class="check ${emp.bgClear}" data-eid="${emp.id}" data-field="bgClear" onclick="ob_toggleCheck(this.dataset.eid,this.dataset.field)">✓</span></td>
       <td class="td-check"><span class="check ${emp.pronto}" data-eid="${emp.id}" data-field="pronto" onclick="ob_toggleCheck(this.dataset.eid,this.dataset.field)">✓</span></td>
@@ -7040,8 +7045,7 @@ function ob_openInfoModal(id) {
   document.getElementById('ob-im-progfill').style.width = p.pct + '%';
   document.getElementById('ob-im-progfill').style.background = progColor;
   const stepNames  = ['Link ✅','Offer','I9','BG','Chat'];
-  const stepFields = [emp.infoCall, emp.jobOffer, emp.i9, emp.bgClear, emp.pronto];
-  const stepKeys   = ['infoCall','jobOffer','i9','bgClear','pronto'];
+  const stepFields = [emp.infoCall, ob_offerSent(emp), emp.i9, emp.bgClear, emp.pronto];
   document.getElementById('ob-im-steps').innerHTML = stepNames.map((s, i) => {
     const style = stepFields[i]
       ? 'color:#2DC48E;border-color:rgba(45,196,142,.4);background:rgba(45,196,142,.08)'
@@ -7186,7 +7190,7 @@ function ob_updateStats() {
   const _el_ob_s_other = document.getElementById('ob-s-other'); if (_el_ob_s_other) _el_ob_s_other.textContent = all.filter(e => !knownStatuses.includes(e.status.trim().toUpperCase())).length;
   const _el_ob_s_complete = document.getElementById('ob-s-complete'); if (_el_ob_s_complete) _el_ob_s_complete.textContent = all.filter(e => ob_getProgress(e).pct === 100).length;
   const _el_ob_s_infoCall = document.getElementById('ob-s-infoCall'); if (_el_ob_s_infoCall) _el_ob_s_infoCall.textContent = all.filter(e => e.infoCall).length;
-  const _el_ob_s_jobOffer = document.getElementById('ob-s-jobOffer'); if (_el_ob_s_jobOffer) _el_ob_s_jobOffer.textContent = all.filter(e => e.jobOffer).length;
+  const _el_ob_s_jobOffer = document.getElementById('ob-s-jobOffer'); if (_el_ob_s_jobOffer) _el_ob_s_jobOffer.textContent = all.filter(e => ob_offerSent(e)).length;
   const _el_ob_s_i9 = document.getElementById('ob-s-i9'); if (_el_ob_s_i9) _el_ob_s_i9.textContent = all.filter(e => e.i9).length;
   const _el_ob_s_bgClear = document.getElementById('ob-s-bgClear'); if (_el_ob_s_bgClear) _el_ob_s_bgClear.textContent = all.filter(e => e.bgClear).length;
 }
@@ -7262,7 +7266,6 @@ function ob_toggleCheck(id, field, statusOverride) {
 
     const autoStatus = statusOverride ? statusOverride
                      : field === 'infoCall' ? 'Zoom'
-                     : field === 'jobOffer'  ? 'Offer Sent'
                      : field === 'bgClear'   ? 'Hired'
                      : null;
 
@@ -7287,17 +7290,8 @@ function ob_toggleCheck(id, field, statusOverride) {
   // Write checkbox change back to Google Sheets
   sheetsSaveCheckbox(emp, field);
   // If status was auto-advanced, save that too
-  if (emp[field] && (field === 'infoCall' || field === 'jobOffer' || field === 'bgClear')) {
+  if (emp[field] && (field === 'infoCall' || field === 'bgClear')) {
     sheetsSaveStatus(emp);
-  }
-
-  // Job Offer checked ON → send background check + I9 SMS
-  if (field === 'jobOffer' && emp[field]) {
-    if (emp.mobile) {
-      ob_sendJobOfferSMS(emp);
-    } else {
-      ob_showToast(`⚠ No phone number on file for ${ob_cap(emp.name)}`);
-    }
   }
 
   // BG Clear checked ON → 4 SMS messages + route to Roster
@@ -7437,16 +7431,6 @@ function ob_commitSelectEdit(sel, id, field) {
     ob_showToast(`✓ ${ob_cap(emp.name)} — ${field} → ${sel.value || 'cleared'}`);
     if (field === 'status') {
       sheetsSaveStatus(emp);
-      // Offer Sent → auto-check jobOffer and fire SMS if not already sent
-      if (sel.value.toUpperCase() === 'OFFER SENT' && !emp.jobOffer) {
-        emp.jobOffer = true;
-        sheetsSaveCheckbox(emp, 'jobOffer');
-        if (emp.mobile) {
-          ob_sendJobOfferSMS(emp);
-        } else {
-          ob_showToast(`⚠ No phone number on file for ${ob_cap(emp.name)}`);
-        }
-      }
     }
   }
   ob_renderTable();
@@ -7643,7 +7627,6 @@ function ob_addEmployee() {
     notes: document.getElementById('ob-f-notes').value,
     squad: document.getElementById('ob-f-squad').value,
     infoCall: document.getElementById('ob-f-infoCall').checked,
-    jobOffer: document.getElementById('ob-f-jobOffer').checked,
     i9: document.getElementById('ob-f-i9').checked,
     bgClear: document.getElementById('ob-f-bgClear').checked,
     pronto: document.getElementById('ob-f-pronto').checked,
@@ -7662,17 +7645,17 @@ function ob_addEmployee() {
   // reset form
   ['ob-f-name','ob-f-mobile','ob-f-email','ob-f-interview','ob-f-start','ob-f-office','ob-f-referral','ob-f-leader','ob-f-address','ob-f-notes','ob-f-squad']
     .forEach(id => { document.getElementById(id).value = ''; });
-  ['ob-f-infoCall','ob-f-jobOffer','ob-f-i9','ob-f-bgClear','ob-f-pronto','ob-f-hired-cb']
+  ['ob-f-infoCall','ob-f-i9','ob-f-bgClear','ob-f-pronto','ob-f-hired-cb']
     .forEach(id => { document.getElementById(id).checked = false; });
 }
 
 // ── EXPORT ──────────────────────────────────────────────────────────────────
 function ob_exportCSV() {
-  const header = ',name,mobile,referral_name,leader,Pro/Squad,Office,Home Email,Address,First Contact,Interview Date,Link,Offer,I9,BG Clear,Chat,Hire Date,Notes';
+  const header = ',name,mobile,referral_name,leader,Pro/Squad,Office,Home Email,Address,First Contact,Interview Date,Link,I9,BG Clear,Chat,Hire Date,Notes';
   const rows = ob_employees.map(e => [
     e.status, e.name, e.mobile, e.referral, e.leader, e.squad,
     e.office, e.homeEmail||'', e.address, e.inputDate||'', e.interviewDate,
-    e.infoCall, e.jobOffer, e.i9, e.bgClear, e.pronto,
+    e.infoCall, e.i9, e.bgClear, e.pronto,
     e.startDate, e.notes
   ].map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(','));
   const blob = new Blob([[header, ...rows].join('\n')], {type:'text/csv'});
@@ -8742,8 +8725,8 @@ function onboardRowToEmployee(r, idx) {
   // Field names match ob_rowToEmployee exactly so rendering works unchanged
   // Sheet columns: status,name,mobile,referral,leader,squad,office,
   //   email,address,hire date,interview date,
-  //   step 1 (ConveYour),step 2 (Job Offer),step 3 (I9),step 4 (BG Check),step 5 (Chat),
-  //   step 6 (Hire Date),notes,rep id   — Skool/Squad Assign/Bootcamp removed Dec 2026
+  //   step 1 (ConveYour),step 2 (I9),step 3 (BG Check),step 4 (Chat),step 5 (Hire Date),
+  //   notes,rep id   — Job Offer/Skool/Squad Assign/Bootcamp removed Dec 2026 (offer = Status)
   var name = String(r['name'] || '');
   if (!name) return null;
   var id = r['rep id'] || r['id'] || (Date.now() + idx);
@@ -8764,12 +8747,10 @@ function onboardRowToEmployee(r, idx) {
     inputDate:     sheetsSerialToDate(r['first contact'] || r['hire date'] || r['input date'] || ''),
     interviewDate: sheetsSerialToDate(r['interview date'] || ''),
     infoCall:      sheetsBool(r['step 1']),
-    jobOffer:      sheetsBool(r['step 2']),
-    i9:            sheetsBool(r['step 3']),
-    bgClear:       sheetsBool(r['step 4']),
-    pronto:        sheetsBool(r['step 5']),
-    // Hire Date: 'step 6' in the new layout; falls back to 'step 9' if the sheet hasn't been changed yet
-    startDate:     sheetsSerialToDate(r['step 9'] !== undefined ? r['step 9'] : r['step 6']),
+    i9:            sheetsBool(r['step 2']),
+    bgClear:       sheetsBool(r['step 3']),
+    pronto:        sheetsBool(r['step 4']),
+    startDate:     sheetsSerialToDate(r['step 5']),
     notes:         String(r['notes'] || ''),
     hired:         false,
     repId:         String(r['rep id'] || '')
@@ -9658,7 +9639,6 @@ document.addEventListener('keydown', function(e) {
         <th onclick="ob_sortBy('name')" data-col="name" style="min-width:160px;">Name + Progress<i class="sort-icon"></i></th>
         <th onclick="ob_sortBy('leader')" data-col="leader">Leader<i class="sort-icon"></i></th>
         <th class="th-check">Link ✅</th>
-        <th class="th-check">Offer</th>
         <th class="th-check">I9</th>
         <th class="th-check">BG</th>
         <th class="th-check">Chat</th>
@@ -9835,7 +9815,6 @@ document.addEventListener('keydown', function(e) {
         <label>Onboarding Checklist</label>
         <div class="checkboxes-grid">
           <label class="cb-item"><input type="checkbox" id="ob-f-infoCall"> Link ✅</label>
-          <label class="cb-item"><input type="checkbox" id="ob-f-jobOffer"> Offer</label>
           <label class="cb-item"><input type="checkbox" id="ob-f-i9"> I9</label>
           <label class="cb-item"><input type="checkbox" id="ob-f-bgClear"> BG Clear</label>
           <label class="cb-item"><input type="checkbox" id="ob-f-pronto"> Chat</label>
@@ -10821,7 +10800,7 @@ async function sheetsArchiveToOffboarding(emp) {
     emp.inputDate     || '',
     emp.interviewDate || '',
     emp.infoCall    ? 'YES' : 'FALSE',
-    emp.jobOffer    ? 'TRUE' : 'FALSE',
+    ob_offerSent(emp) ? 'TRUE' : 'FALSE',   // Offboarding tab keeps its old Job Offer column
     emp.i9          ? 'TRUE' : 'FALSE',
     emp.bgClear     ? 'TRUE' : 'FALSE',
     emp.pronto      ? 'TRUE' : 'FALSE',
@@ -10886,7 +10865,7 @@ async function sendDeleteNotification(emp) {
     '── ONBOARDING STEPS ────────────────────────────',
     [
       ['Info Call',    emp.infoCall],
-      ['Job Offer',    emp.jobOffer],
+      ['Offer Sent',   ob_offerSent(emp)],
       ['I9',           emp.i9],
       ['BG Clear',     emp.bgClear],
       ['Pronto/Chat',  emp.pronto],
@@ -11069,14 +11048,13 @@ const OB_COL = {
   address:     9,
   hireDate:   10,
   interviewDate: 11,
-  infoCall:   12,  // step 1
-  jobOffer:   13,  // step 2
-  i9:         14,  // step 3
-  bgClear:    15,  // step 4
-  pronto:     16,  // step 5 (Chat)
-  startDate:  17,  // step 6 (Hire Date)
-  notes:      18,
-  repId:      19
+  infoCall:   12,  // step 1 (ConveYour)
+  i9:         13,  // step 2
+  bgClear:    14,  // step 3 (BG Check)
+  pronto:     15,  // step 4 (Chat)
+  startDate:  16,  // step 5 (Hire Date)
+  notes:      17,
+  repId:      18
 };
 
 // Convert col number to A1 letter (1=A, 2=B … 26=Z)
@@ -11365,7 +11343,6 @@ async function sheetsSaveNewHire(emp) {
     emp.inputDate    || '',
     emp.interviewDate|| '',
     emp.infoCall    ? 'YES' : 'FALSE',
-    emp.jobOffer    ? 'TRUE' : 'FALSE',
     emp.i9          ? 'TRUE' : 'FALSE',
     emp.bgClear     ? 'TRUE' : 'FALSE',
     emp.pronto      ? 'TRUE' : 'FALSE',
@@ -11693,23 +11670,6 @@ function xii_fmtPhone(raw) {
   return raw || '';
 }
 
-// ── JOB OFFER SMS ─────────────────────────────────────────────────────────────
-// Fires when Offer checkbox is checked OR status is set to Offer Sent.
-// Uses ADMIN_DISPLAY_NAME and HR_SMS_NUMBER from CONSUL_CONFIG.
-function ob_sendJobOfferSMS(emp) {
-  const name      = ob_cap(emp.name) || 'there';
-  const phone     = emp.mobile || '';
-  const adminFull = ADMIN_DISPLAY_NAME || 'Admin';
-  const adminFirst = adminFull.split(' ')[0];
-  const hrNum     = HR_SMS_NUMBER || '';
-  const text = `Hi, this is ${adminFirst}, the Sunrun Admin for your local office. I see that your interview went well and the leaders want to hire you. You should be getting an email from Workday that walks you through the 16 onboarding steps. The most important two to do first are the Background Check authorization form and the I-9 form. The I-9 form has confusing instructions — don't get stuck. Have a friend or family member be the person you designate as your authorized representative to view and upload your forms of ID. It should NOT be a Sunrun employee doing that. If you have questions, please reply to me or text HR at ${hrNum}. Once you have submitted those documents, it will take 3-7 days to get your Sunrun logins from OKTA. Be on the lookout for that email. Congratulations and have fun with those 16 steps to onboarding 😆 ${adminFull}`;
-  xii_sendSMS([{
-    toLabel: name,
-    phone: xii_fmtPhone(phone),
-    text,
-    dynamic: false
-  }]);
-}
 
 // ── BG CLEAR SMS ──────────────────────────────────────────────────────────────
 // Fires when BG checkbox is checked. Replaces old 4-message sequence.
