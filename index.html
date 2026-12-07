@@ -6361,14 +6361,22 @@ function jrBuild() {
     if (r.mob && r.mob.length >= 7) byMob[r.mob] = r;
     if (r.nname && !byName[r.nname]) byName[r.nname] = r;
   };
-  var roster = {}; ROSTER_EMPLOYEES.forEach(function(e) { roster[String(e.id)] = e; });
+  var roster = {}, rosterByName = {};
+  ROSTER_EMPLOYEES.forEach(function(e) { roster[String(e.id)] = e; if (!rosterByName[jrNorm(e.name)]) rosterByName[jrNorm(e.name)] = e; });
 
   ob_employees.forEach(function(e) {
     var id = String(e.repId || '').trim();
     if (!/^\d+$/.test(id)) id = '';
+    if (!id) { var rm = rosterByName[jrNorm(e.name)]; if (rm) id = String(rm.id); }
     var r = mk({ id: id, mob: jrDigits(e.mobile), name: String(e.name || '').trim(), nname: jrNorm(e.name), leader: String(e.leader || '').trim(),
                  squad: String(e.squad || '').trim(), office: e.office || '', ob: e, ic: null });
     index(r);
+  });
+  ROSTER_EMPLOYEES.forEach(function(e) {
+    var id = String(e.id);
+    if (byId[id] || byName[jrNorm(e.name)]) return;
+    index(mk({ id: id, mob: jrDigits(e.mobile), name: String(e.name || '').trim(), nname: jrNorm(e.name), leader: String(e.leader || '').trim(),
+               squad: String(e.squad || '').trim(), office: e.office || '', ob: null, ic: null }));
   });
   COMBINE2_EMPLOYEES.forEach(function(c) {
     var r = byId[String(c.id)] || (byName[jrNorm(c.name)] && !byName[jrNorm(c.name)].ic ? byName[jrNorm(c.name)] : null);
@@ -6476,6 +6484,7 @@ function jrChip(r) {                                   // short "where are they"
 }
 
 function jrSearch() {
+  if (!JR_REPS.length) jrBuild();
   var q = (document.getElementById('jr-q').value || '').trim(), out = document.getElementById('jr-results');
   if (!q) { out.innerHTML = '<div class="jr-hint">Type a rep’s name, a phone number, or a leader’s name.</div>'; return; }
   var nq = jrNorm(q), words = nq.split(' ').filter(Boolean), digits = q.replace(/\D/g, ''), isPhone = digits.length >= 4 && digits.length >= q.replace(/[\s()+\-.]/g, '').length - 0;
