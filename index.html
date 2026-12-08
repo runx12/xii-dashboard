@@ -2173,12 +2173,9 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
 <div id="xii-mob-menu">
   <div class="xii-mob-tab" data-tab="home" onclick="xiiMobSwitch('home',this)">Home</div>
   <div class="xii-mob-tab" data-tab="weekly" onclick="hmWeeklyFromMenu()">Weekly Highlights</div>
-  <div class="xii-mob-tab" data-tab="wtd" onclick="xiiMobSwitch('wtd',this)">Squads</div>
-  <div class="xii-mob-tab" data-tab="pace" onclick="xiiMobSwitch('pace',this)">Pace</div>
   <div class="xii-mob-tab" data-tab="countdown" onclick="xiiMobSwitch('countdown',this)">Countdown</div>
   <div class="xii-mob-tab" data-tab="calendar" onclick="xiiMobSwitch('calendar',this)">Calendar</div>
   <div class="xii-mob-tab" data-tab="journey" onclick="xiiMobSwitch('journey',this)">Rep Journey</div>
-  <div class="xii-mob-tab" data-tab="assists" onclick="xiiMobSwitch('assists',this)">Assists</div>
   <div class="xii-mob-tab" data-tab="contacts" onclick="xiiMobSwitch('contacts',this)">Corp Contacts</div>
   <div class="xii-mob-tab" data-tab="data" onclick="xiiMobSwitch('data',this)">Data</div>
   <div class="xii-mob-tab xii-mob-tab-bug" onclick="xiiReportBug()">⚑ Report a Bug</div>
@@ -6789,6 +6786,27 @@ function hmSection(t) { return '<div class="hm-sec">' + t + '</div>'; }
 function hmRepGoal(e, mode) { return { SRA: repSraGoal(e, mode), IC: 0 }; }
 function hmEsc1(s) { return String(s).replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
 
+// Status (Rankings tab), progress toward the next status, and Recruiting Stars. Same on This week / This quarter.
+function hmTitleCase(t) { return String(t || '').toLowerCase().replace(/\b\w/g, function(c) { return c.toUpperCase(); }); }
+function hmStatusCard(id, ent) {
+  var rk = null; for (var i = 0; i < rankingsData.length; i++) if (String(rankingsData[i].id) === String(id)) { rk = rankingsData[i]; break; }
+  var h = '';
+  if (rk) {
+    var cur = String(rk.currentRank || 'NO STATUS').toUpperCase(), nextKey = RANK_NEXT[cur], th = nextKey ? RANK_THRESHOLDS[nextKey] : null;
+    h += hmSection('Status') + '<div class="hm-card"><div class="hm-card-t">' + jrEsc(hmTitleCase(cur)) + '</div>';
+    if (!th) h += '<div class="hm-card-s">Top status reached</div>';
+    else {
+      h += '<div class="hm-card-s">Progress to ' + jrEsc(hmTitleCase(nextKey)) + '</div>';
+      var bar = function(l, v, goal) { v = +v || 0; var pct = goal > 0 ? Math.min(100, Math.round(v / goal * 100)) : 100;
+        return '<div class="hm-m"><div class="hm-m-top"><span class="hm-m-l">' + l + '</span><span class="hm-m-v' + (v >= goal ? ' g' : '') + '">' + hmFmt(v) + '<small> / ' + goal + '</small></span></div><div class="hm-bar"><i class="' + (v >= goal ? 'g' : '') + '" style="width:' + pct + '%"></i></div></div>'; };
+      h += bar('SRA POINTS', rk.sraPoints, th.sra) + bar('IC (QUARTER)', rk.qInstalls, th.ic);
+    }
+    h += '</div>';
+  }
+  var q = QTD_MAP[id] || ent || {};
+  if (q.rec_stars || q.rec_points != null) h += hmSection('Recruiting Stars') + '<div class="hm-card hm-stars">' + starRating(q.rec_stars, q.rec_points) + '</div>';
+  return h;
+}
 function hmBodyFor(st, me) {
   var mode = HM_MODE, h = '';
   var myEnt = WTD_MAP[HM_ME] || null;
@@ -6815,7 +6833,7 @@ function hmBodyFor(st, me) {
     if (!myEnt) return '<div class="hm-empty">We don\u2019t have numbers for you yet this ' + (mode === 'wtd' ? 'week' : 'quarter') + '.</div>';
     var mv = hmVals(myEnt, mode);
     h += hmHeader(me.name, [squad, office].filter(Boolean).join(' \u00B7 '), mv, { SRA: repSraGoal(myEnt, mode), IC: 0 }, mode);
-    return h;
+    return h + hmStatusCard(HM_ME, myEnt);
   }
   if (st.level === 'pod') {
     var pod = st.key || me.pod, sq = st.key ? '' : squad;
@@ -6903,7 +6921,7 @@ function renderContacts() {
     return hmSection(jrEsc(g)) + map[g].map(function(c) {
       var tel = String(c.phone || '').replace(/[^\d+]/g, '');
       return '<div class="ct-card"><div class="ct-n">' + jrEsc(c.name) + '</div>' + (c.title ? '<div class="ct-t">' + jrEsc(c.title) + '</div>' : '')
-        + '<div class="ct-b">' + (tel ? '<a href="tel:' + jrEsc(tel) + '">Call</a><a href="sms:' + jrEsc(tel) + '">Text</a>' : '') + (c.email ? '<a href="mailto:' + jrEsc(c.email) + '">Email</a>' : '') + '</div></div>';
+        + '<div class="ct-b">' + (tel ? '<a href="tel:' + jrEsc(tel) + '">Call</a>' : '') + (c.email ? '<a href="mailto:' + jrEsc(c.email) + '">Email</a>' : '') + '</div></div>';
     }).join('');
   }).join('');
 }
