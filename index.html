@@ -795,6 +795,10 @@ body.light-mode #training-calendar{--tc-accent:#0F7A6B;}
 .jr-les.soon{color:var(--text-muted);}
 .jr-les em{margin-left:auto;font-size:11px;font-style:normal;letter-spacing:1px;text-transform:uppercase;}
 
+/* ── Loading screen: plain background + spinner until the first data load finishes ── */
+#app-loading{position:fixed;inset:0;z-index:99999;background:var(--near-black);display:flex;align-items:center;justify-content:center;transition:opacity .25s;}
+#app-loading.done{opacity:0;pointer-events:none;}
+.app-count{font-family:'Barlow Condensed','Anton',Impact,'Arial Narrow',sans-serif;font-weight:700;font-size:96px;line-height:1;color:var(--cyan-light);}
 /* ── Phone Home ── */
 @media (max-width:480px){#gis-signin-btn{display:none !important;}}
 .tab-home,.tab-contacts{display:none !important;}
@@ -849,8 +853,9 @@ body.light-mode #training-calendar{--tc-accent:#0F7A6B;}
 .hm-inst span{flex:1;} .hm-inst button{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--cyan-light);background:transparent;color:var(--cyan-light);font-weight:700;cursor:pointer;} .hm-inst button.x{border:0;color:var(--text-muted);padding:0 6px;}
 .ct-card{border:1px solid var(--border);border-radius:8px;background:var(--card-bg);padding:14px;margin-bottom:8px;}
 .ct-n{font-size:18px;font-weight:700;color:var(--off-white);} .ct-t{font-size:13px;color:var(--text-muted);margin-top:2px;}
-.ct-b{display:flex;gap:8px;margin-top:12px;}
-.ct-b a{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:6px;border:1px solid var(--cyan-light);color:var(--cyan-light);font:700 13px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;text-decoration:none;}
+.ct-b{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
+.ct-b a em{font:700 11px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:2px;font-style:normal;text-transform:uppercase;opacity:.7;margin-right:12px;}
+.ct-b a{min-height:52px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;font-size:16px !important;border-radius:6px;border:1px solid var(--cyan-light);color:var(--cyan-light);font:700 13px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;text-decoration:none;}
 
 .cd-card{border:1px solid rgba(59,130,246,0.28);border-radius:10px;overflow:hidden;background:rgba(255,255,255,0.02);}
 .cd-card header{background:#1E4FA3;color:#fff;padding:12px 16px 14px;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;}
@@ -2139,6 +2144,7 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
 </style>
 </head>
 <body>
+<div id="app-loading" aria-label="Loading"><div class="app-count" id="app-count">5</div></div>
 
 <!-- ── AUTH GATE OVERLAY ── -->
 <div id="xii-auth-gate">
@@ -2178,6 +2184,7 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
   <div class="xii-mob-tab" data-tab="journey" onclick="xiiMobSwitch('journey',this)">Rep Journey</div>
   <div class="xii-mob-tab" data-tab="contacts" onclick="xiiMobSwitch('contacts',this)">Corp Contacts</div>
   <div class="xii-mob-tab" data-tab="data" onclick="xiiMobSwitch('data',this)">Data</div>
+  <div class="xii-mob-tab" data-tab="logout" onclick="hmLogoutFromMenu()">Log out</div>
   <div class="xii-mob-tab xii-mob-tab-bug" onclick="xiiReportBug()">⚑ Report a Bug</div>
 </div>
 
@@ -6665,6 +6672,12 @@ var CONTACTS = [];             // tab "Contacts": Name, Title, Group, Phone, Ema
 var HM_REFRESH_LABEL = 'Updated daily at 7:00 AM PT';
 
 function hmStore(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function hmLogoutFromMenu() {
+  var m = document.getElementById('xii-mob-menu'), b = document.getElementById('xii-hamburger-btn');
+  if (m) m.classList.remove('open'); if (b) b.classList.remove('open');
+  hmSignOut();
+  var mob = document.querySelector('.xii-mob-tab[data-tab="home"]'); if (mob) xiiMobSwitch('home', mob);
+}
 function hmLoad(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function hmRoster(id) { id = String(id); for (var i = 0; i < ROSTER_EMPLOYEES.length; i++) if (String(ROSTER_EMPLOYEES[i].id) === id) return ROSTER_EMPLOYEES[i]; return null; }
 function hmActive(e) { return !(typeof EXCLUDED_REP_IDS !== 'undefined' && EXCLUDED_REP_IDS.has(String(e.id))); }
@@ -6905,7 +6918,7 @@ function renderHome() {
       + '<button type="button" onclick="hmOpen(\'journey\')">Rep Journey</button><button type="button" onclick="hmOpen(\'contacts\')">Corp contacts</button>'
       + '<button type="button" onclick="openWeeklyHighlights()">Weekly highlights</button></div>'
       + '<div id="hm-install"></div>'
-      + '<button type="button" class="hm-out" onclick="hmSignOut()">Not ' + jrEsc(String(me.name).split(' ')[0]) + '? Switch person</button>';
+      + '<button type="button" class="hm-btn" onclick="hmSignOut()">Log out</button>';
   }
   host.innerHTML = h;
   hmInstallHint();
@@ -6921,7 +6934,7 @@ function renderContacts() {
     return hmSection(jrEsc(g)) + map[g].map(function(c) {
       var tel = String(c.phone || '').replace(/[^\d+]/g, '');
       return '<div class="ct-card"><div class="ct-n">' + jrEsc(c.name) + '</div>' + (c.title ? '<div class="ct-t">' + jrEsc(c.title) + '</div>' : '')
-        + '<div class="ct-b">' + (tel ? '<a href="tel:' + jrEsc(tel) + '">Call</a>' : '') + (c.email ? '<a href="mailto:' + jrEsc(c.email) + '">Email</a>' : '') + '</div></div>';
+        + '<div class="ct-b">' + (tel ? '<a href="tel:' + jrEsc(tel) + '"><em>Call</em>' + jrEsc(c.phone) + '</a>' : '') + (c.email ? '<a href="mailto:' + jrEsc(c.email) + '"><em>Email</em>' + jrEsc(c.email) + '</a>' : '') + '</div></div>';
     }).join('');
   }).join('');
 }
@@ -6949,6 +6962,13 @@ function hmWeeklyFromMenu() {   // phone menu: Weekly Highlights replaces the Ov
   var mob = document.querySelector('.xii-mob-tab[data-tab="home"]'); if (mob) xiiMobSwitch('home', mob);
   openWeeklyHighlights();
 }
+function hmLoadTick() {   // 5 → 1 follows real progress (sheet requests started), not a timer
+  var el = document.getElementById('app-count'); if (!el) return;
+  el.textContent = Math.max(1, 5 - Math.floor(Math.min(_loadN, LOAD_TOTAL) / LOAD_TOTAL * 5));
+}
+function hmHideLoading() { var el = document.getElementById('app-loading'); if (!el || el.classList.contains('done')) return; el.classList.add('done'); setTimeout(function() { el.style.display = 'none'; }, 350); }
+setTimeout(hmHideLoading, 25000);   // never leave someone staring at the spinner if a request hangs
+window.addEventListener('error', function() { setTimeout(hmHideLoading, 4000); });
 function hmAutoStart() {
   if (!(window.matchMedia && matchMedia('(max-width:480px)').matches)) return;
   var mob = document.querySelector('.xii-mob-tab[data-tab="home"]');
@@ -9314,7 +9334,9 @@ function renderRankingsMobile(data) {
 const SHEETS_API_KEY = 'AIzaSyCpVnUmNfuldsnJ5BotzSSo89aVehuoctk';
 // SHEETS_ID and SHEETS_BASE are defined at top via CONSUL_CONFIG alias block — do not redeclare here
 
+var _loadN = 0, LOAD_TOTAL = 23;   // sheet requests started so far / expected in a normal load
 function sheetsUrl(tab) {
+  _loadN++; hmLoadTick();
   return SHEETS_BASE + '/' + SHEETS_ID + '/values/' + encodeURIComponent(tab)
     + '?valueRenderOption=UNFORMATTED_VALUE&key=' + SHEETS_API_KEY;
 }
@@ -10038,6 +10060,7 @@ async function fetchSheetsData(opts) {
   populateSquadSelects();
   renderHome();
   hmAutoStart();
+  hmHideLoading();
 })();
 
 // ── WTD GOALS PANEL ─────────────────────────────────────────────────────────
