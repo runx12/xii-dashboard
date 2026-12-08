@@ -8,6 +8,13 @@
 <meta property="og:title" content="Performance Dashboard">
 <meta property="og:description" content="Performance Dashboard">
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Consul">
+<link rel="apple-touch-icon" href="icon-180.png">
 <!-- Office-specific config — loaded from consul-config.js in each branch -->
 <script src="consul-config.js"></script>
 <style>
@@ -787,6 +794,63 @@ body.light-mode #training-calendar{--tc-accent:#0F7A6B;}
 .jr-les.done .jr-les-c{background:#2DC48E;border-color:#2DC48E;}
 .jr-les.soon{color:var(--text-muted);}
 .jr-les em{margin-left:auto;font-size:11px;font-style:normal;letter-spacing:1px;text-transform:uppercase;}
+
+/* ── Phone Home ── */
+@media (max-width:480px){#gis-signin-btn{display:none !important;}}
+.tab-home,.tab-contacts{display:none !important;}
+.hm-scroll{flex:1;min-height:0;overflow:auto;padding:22px 16px 90px;-webkit-overflow-scrolling:touch;}
+.hm-wrap{max-width:560px;margin:0 auto;}
+.hm-login{padding-top:30px;}
+.hm-btn{display:block;width:100%;min-height:52px;margin-top:12px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--off-white);font:700 14px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;cursor:pointer;}
+.hm-btn.pri{background:var(--cyan-light);border-color:var(--cyan-light);color:#000;}
+.hm-btn:disabled{opacity:.5;}
+.hm-msg{min-height:20px;margin-top:12px;font-size:14px;color:#EF6464;}
+.hm-note{margin-top:6px;font-size:13px;color:var(--text-muted);line-height:1.4;}
+.hm-seg{display:flex;gap:6px;margin:8px 0 10px;}
+.hm-seg button{flex:1;min-height:46px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font:700 12px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:1.4px;text-transform:uppercase;cursor:pointer;}
+.hm-seg button.on{background:var(--cyan-light);border-color:var(--cyan-light);color:#000;}
+.hm-seg button.on.dim{background:transparent;color:var(--cyan-light);}
+.hm-mode{display:flex;gap:6px;margin-bottom:14px;}
+.hm-mode button{flex:1;min-height:40px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font:700 12px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:1px;cursor:pointer;}
+.hm-mode button.on{color:var(--off-white);border-color:var(--cyan-light);}
+.hm-card{border:1px solid var(--border);border-radius:10px;background:var(--card-bg);padding:18px 16px 14px;margin-bottom:6px;}
+.hm-card-t{font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-weight:700;font-size:34px;line-height:1;text-transform:uppercase;color:var(--off-white);}
+.hm-card-s{margin:6px 0 4px;font:600 12px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:1px;color:var(--text-muted);}
+.hm-m{margin-top:14px;}
+.hm-m-top{display:flex;justify-content:space-between;align-items:baseline;}
+.hm-m-l{font:700 12px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:2px;color:var(--text-muted);}
+.hm-m-v{font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-weight:700;font-size:30px;color:var(--off-white);}
+.hm-m.big .hm-m-v{font-size:44px;}
+.hm-m-v small{font-size:20px;color:var(--text-muted);font-weight:600;}
+.hm-m-v.g,.hm-row-v .g{color:#2DC48E;} .hm-m-v.b,.hm-row-v .b{color:#5EA0FF;} .hm-m-v.r,.hm-row-v .r{color:#EF6464;}
+.hm-bar{height:8px;background:rgba(255,255,255,.14);border-radius:1px;overflow:hidden;margin-top:6px;}
+.hm-bar i{display:block;height:100%;background:var(--cyan-light);}
+.hm-bar i.g{background:#2DC48E;} .hm-bar i.b{background:#5EA0FF;} .hm-bar i.r{background:#EF6464;}
+.hm-mini{display:flex;gap:18px;margin-top:14px;font:700 12px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:1.5px;color:var(--text-muted);}
+.hm-mini b{color:var(--off-white);font-size:16px;margin-left:4px;}
+.hm-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px;padding:0 4px;}
+.hm-sec{margin:22px 2px 8px;font:700 11px/1 Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:2.5px;text-transform:uppercase;color:var(--cyan-light);}
+.hm-row{display:flex;align-items:center;gap:10px;width:100%;min-height:62px;padding:8px 12px;margin-bottom:6px;text-align:left;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;color:var(--off-white);font-family:inherit;cursor:pointer;}
+.hm-row:disabled{cursor:default;}
+.hm-row-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;}
+.hm-row-n{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hm-row-s{font-size:12px;color:var(--text-muted);}
+.hm-row-v{display:flex;gap:12px;font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-weight:700;font-size:24px;}
+.hm-row-v span{display:flex;flex-direction:column;align-items:center;line-height:1;}
+.hm-row-v em{font:600 9px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:1.2px;font-style:normal;color:var(--text-muted);margin-bottom:3px;}
+.hm-chev{color:var(--text-muted);font-size:22px;}
+.hm-stamp{margin:18px 2px 0;font-size:12px;color:var(--text-muted);}
+.hm-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.hm-links button{min-height:56px;border-radius:8px;border:1px solid var(--border);background:var(--card-bg);color:var(--off-white);font:700 14px Helvetica Neue,Helvetica,Arial,sans-serif;cursor:pointer;}
+.hm-links button:active{background:var(--row-hover);}
+.hm-out{display:block;margin:26px auto 0;background:none;border:0;color:var(--text-muted);font-size:13px;text-decoration:underline;min-height:44px;cursor:pointer;}
+.hm-empty{padding:30px 6px;color:var(--text-muted);font-size:15px;line-height:1.4;}
+.hm-inst{display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px 14px;border:1px dashed var(--cyan-light);border-radius:8px;font-size:14px;}
+.hm-inst span{flex:1;} .hm-inst button{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--cyan-light);background:transparent;color:var(--cyan-light);font-weight:700;cursor:pointer;} .hm-inst button.x{border:0;color:var(--text-muted);padding:0 6px;}
+.ct-card{border:1px solid var(--border);border-radius:8px;background:var(--card-bg);padding:14px;margin-bottom:8px;}
+.ct-n{font-size:18px;font-weight:700;color:var(--off-white);} .ct-t{font-size:13px;color:var(--text-muted);margin-top:2px;}
+.ct-b{display:flex;gap:8px;margin-top:12px;}
+.ct-b a{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:6px;border:1px solid var(--cyan-light);color:var(--cyan-light);font:700 13px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;text-decoration:none;}
 
 .cd-card{border:1px solid rgba(59,130,246,0.28);border-radius:10px;overflow:hidden;background:rgba(255,255,255,0.02);}
 .cd-card header{background:#1E4FA3;color:#fff;padding:12px 16px 14px;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;}
@@ -2107,21 +2171,22 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
 
 <!-- ── MOBILE DROPDOWN MENU ── -->
 <div id="xii-mob-menu">
-  <div class="xii-mob-tab" data-tab="overview" onclick="xiiMobSwitch('overview',this)">Overview</div>
+  <div class="xii-mob-tab" data-tab="home" onclick="xiiMobSwitch('home',this)">Home</div>
+  <div class="xii-mob-tab" data-tab="weekly" onclick="hmWeeklyFromMenu()">Weekly Highlights</div>
   <div class="xii-mob-tab" data-tab="wtd" onclick="xiiMobSwitch('wtd',this)">Squads</div>
   <div class="xii-mob-tab" data-tab="pace" onclick="xiiMobSwitch('pace',this)">Pace</div>
   <div class="xii-mob-tab" data-tab="countdown" onclick="xiiMobSwitch('countdown',this)">Countdown</div>
-  <div class="xii-mob-tab" data-tab="rankings" onclick="xiiMobSwitch('rankings',this)">Rankings</div>
-  <div class="xii-mob-tab" data-tab="status-incentive" onclick="xiiMobSwitch('status-incentive',this)">Chasers</div>
-  <div class="xii-mob-tab" data-tab="roster" onclick="xiiMobSwitch('roster',this)">Roster</div>
-  <div class="xii-mob-tab" data-tab="onboard-employee" onclick="xiiMobSwitch('onboard-employee',this)">Onboard</div>
-  <div class="xii-mob-tab" data-tab="combine" onclick="xiiMobSwitch('combine',this)">Combine</div>
+  <div class="xii-mob-tab" data-tab="calendar" onclick="xiiMobSwitch('calendar',this)">Calendar</div>
   <div class="xii-mob-tab" data-tab="journey" onclick="xiiMobSwitch('journey',this)">Rep Journey</div>
+  <div class="xii-mob-tab" data-tab="assists" onclick="xiiMobSwitch('assists',this)">Assists</div>
+  <div class="xii-mob-tab" data-tab="contacts" onclick="xiiMobSwitch('contacts',this)">Corp Contacts</div>
   <div class="xii-mob-tab" data-tab="data" onclick="xiiMobSwitch('data',this)">Data</div>
   <div class="xii-mob-tab xii-mob-tab-bug" onclick="xiiReportBug()">⚑ Report a Bug</div>
 </div>
 
 <div class="tab-bar">
+  <div class="tab tab-home" onclick="switchTab('home',this)">Home</div>
+  <div class="tab tab-contacts" onclick="switchTab('contacts',this)">Corp Contacts</div>
   <div class="tab active" onclick="switchTab('overview',this)">Overview</div>
   <div class="tab" onclick="switchTab('wtd',this)">Squads</div>
   <div class="tab" onclick="switchTab('pace',this)">Pace</div>
@@ -3646,6 +3711,8 @@ function switchTab(id, el){
   else if(id==='data') renderDataTab();
   else if(id==='combine') renderCombineTab();
   else if(id==='journey') renderJourney();
+  else if(id==='home') renderHome();
+  else if(id==='contacts') renderContacts();
   else if(id==='assists') renderAssistsTab();
 
   updateFooter();
@@ -6590,6 +6657,286 @@ function renderJourney() {
   jrSearch();
 }
 
+// ── PHONE HOME (remembered sign-in by phone / Rep ID → You · Pod · Squad · Office · Region) ──
+// Everything shown is already in the dashboard's data; no contact details are shown for reps.
+var HM_ME = null;              // Rep ID of the person using this phone (kept in localStorage)
+var HM_STATE = { level: 'you', key: '', rep: '' };   // what is on screen
+var HM_STACK = [];             // previous states, for the Back button
+var HM_MODE = 'wtd';           // 'wtd' | 'qtd'
+var HM_PENDING = null;         // roster record waiting for "Yes, that's me"
+var CONTACTS = [];             // tab "Contacts": Name, Title, Group, Phone, Email  (phone/email here ARE meant to be shown)
+var HM_REFRESH_LABEL = 'Updated daily at 7:00 AM PT';
+
+function hmStore(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function hmLoad(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function hmRoster(id) { id = String(id); for (var i = 0; i < ROSTER_EMPLOYEES.length; i++) if (String(ROSTER_EMPLOYEES[i].id) === id) return ROSTER_EMPLOYEES[i]; return null; }
+function hmActive(e) { return !(typeof EXCLUDED_REP_IDS !== 'undefined' && EXCLUDED_REP_IDS.has(String(e.id))); }
+function hmFmt(n) { n = +n || 0; return String(Math.round(n * 10) / 10); }
+
+// Weeks into the week / quarter, so colors compare against where the rep should be by now.
+function hmPaceFactor(mode) {
+  var now = new Date();
+  if (mode === 'wtd') { var days = ((now.getDay() + 6) % 7) + 1; return days / 7; }
+  var qs = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1, 12);
+  var weeks = Math.min(13, Math.max(1, Math.floor(Math.round((now - qs) / 86400000) / 7)));
+  return weeks / 13;
+}
+function hmColor(actual, goal, mode) {            // green 100%+, blue 70-99%, red under 70% (same as the Team Scoreboard)
+  if (!(goal > 0)) return '';
+  var p = actual / (goal * hmPaceFactor(mode));
+  return p >= 1 ? 'g' : p < 0.7 ? 'r' : 'b';
+}
+function hmVals(e, mode) {
+  if (!e) return { CS: 0, SRA: 0, CAP: 0, IC: 0 };
+  return mode === 'qtd' ? { CS: e.qtd_cs || 0, SRA: e.qtr_sra || 0, CAP: e.qtr_cap || 0, IC: e.qtr_ic || 0 }
+                        : { CS: e.wtd_cs || 0, SRA: e.wtd_sra || 0, CAP: e.wtd_cap || 0, IC: e.wtd_ic || 0 };
+}
+function hmSum(list, mode) {
+  var t = { CS: 0, SRA: 0, CAP: 0, IC: 0 };
+  list.forEach(function(e) { var v = hmVals(e, mode); for (var k in t) t[k] += v[k]; });
+  return t;
+}
+function hmSquadGoals(sq, mode) {
+  var g = SQUAD_DB[sq]; if (!g || !g.weekly_sra) return { SRA: 0, IC: 0 };
+  var ic = g.weekly_ic != null && g.weekly_ic !== '' ? g.weekly_ic : Math.round((g.qtr_ic || 0) / 13 * 10) / 10;
+  return mode === 'qtd' ? { SRA: g.weekly_sra * 13, IC: g.qtr_ic || 0 } : { SRA: g.weekly_sra, IC: ic };
+}
+function hmOfficeGoals(office, mode) {
+  var src = mode === 'qtd' ? OFFICE_QTD_TARGETS : OFFICE_WTD_TARGETS, k = orKey(src, office);
+  return k ? src[k] : {};
+}
+function hmOfficeActual(office, mode) {
+  var reps = WTD_EMPLOYEES.filter(function(e) { return hmActive(e) && shortOffice(e.office) === office; });
+  var t = hmSum(reps, mode);
+  if (mode === 'qtd') {                                          // the Totals tab is authoritative for quarter-to-date
+    var k = orKey(TOTALS_OFFICE, office);
+    if (k) { var o = TOTALS_OFFICE[k]; t = { CS: o.cs, SRA: o.sra, CAP: o.cap, IC: o.ic }; }
+  }
+  return t;
+}
+function hmRegion(mode) {
+  var act = { CS: 0, SRA: 0, CAP: 0, IC: 0 }, goal = { CS: 0, SRA: 0, CAP: 0, IC: 0 };
+  WH_OFFICES.forEach(function(o) {
+    var a = hmOfficeActual(o[0], mode), g = hmOfficeGoals(o[0], mode);
+    for (var m in act) { act[m] += a[m] || 0; goal[m] += g[m] || 0; }
+  });
+  return { act: act, goal: goal };
+}
+function hmRegionLabel() { return ((typeof CONSUL_CONFIG !== 'undefined' && CONSUL_CONFIG.region_label) || 'Originals Region'); }
+
+// ── Sign-in ──
+function hmFind(q) {
+  var raw = String(q || '').trim(), d = jrDigits(raw);
+  if (!d) return null;
+  var byId = ROSTER_EMPLOYEES.filter(function(e) { return String(e.id) === raw.replace(/\D/g, ''); });
+  if (byId.length === 1) return byId[0];
+  if (d.length >= 10) { var m = ROSTER_EMPLOYEES.filter(function(e) { return jrDigits(e.mobile) === d; }); if (m.length === 1) return m[0]; }
+  return null;
+}
+function hmSignIn() {
+  var el = document.getElementById('hm-q'), r = hmFind(el ? el.value : '');
+  var msg = document.getElementById('hm-msg');
+  if (!r) { if (msg) msg.textContent = 'We couldn\u2019t find that. Enter your full 10-digit mobile number or your Rep ID.'; return; }
+  HM_PENDING = r; renderHome();
+}
+function hmConfirm(yes) {
+  if (yes && HM_PENDING) { HM_ME = String(HM_PENDING.id); hmStore('consul_me', HM_ME); HM_STATE = { level: hmDefaultLevel(), key: '', rep: '' }; HM_STACK = []; }
+  HM_PENDING = null; renderHome();
+}
+function hmSignOut() { HM_ME = null; hmStore('consul_me', null); HM_PENDING = null; HM_STACK = []; renderHome(); }
+function hmDefaultLevel() {
+  var me = hmRoster(HM_ME); if (!me) return 'you';
+  var nm = jrNorm(me.name);
+  var lead = Object.keys(SQUAD_DB).some(function(k) { return SQUAD_DB[k].leader && jrNorm(SQUAD_DB[k].leader) === nm; });
+  return lead ? 'squad' : 'you';
+}
+
+// ── Navigation inside Home ──
+function hmGo(level, key, rep, push) {
+  if (push !== false) HM_STACK.push({ level: HM_STATE.level, key: HM_STATE.key, rep: HM_STATE.rep });
+  HM_STATE = { level: level, key: key || '', rep: rep || '' };
+  renderHome(); var sc = document.getElementById('hm-scroll'); if (sc) sc.scrollTop = 0;
+}
+function hmTab(level) { HM_STACK = []; HM_STATE = { level: level, key: '', rep: '' }; renderHome(); }
+function hmBack() { var s = HM_STACK.pop(); if (s) HM_STATE = s; renderHome(); }
+function hmSetMode(m) { HM_MODE = m; renderHome(); }
+function hmOpen(tab) {
+  var mob = document.querySelector('.xii-mob-tab[data-tab="' + tab + '"]');
+  if (mob) xiiMobSwitch(tab, mob); else { var t = document.querySelector('.tab[onclick*="\'' + tab + '\'"]'); if (t) switchTab(tab, t); }
+  var sc = document.getElementById('xii-scroll-top'); window.scrollTo(0, 0);
+}
+
+// ── Rendering ──
+function hmBar(label, actual, goal, mode, big) {
+  var cls = hmColor(actual, goal, mode), pct = goal > 0 ? Math.min(100, Math.round(actual / goal * 100)) : 0;
+  return '<div class="hm-m' + (big ? ' big' : '') + '"><div class="hm-m-top"><span class="hm-m-l">' + label + '</span><span class="hm-m-v ' + cls + '">' + hmFmt(actual)
+    + (goal > 0 ? '<small> / ' + hmFmt(goal) + '</small>' : '') + '</span></div>'
+    + (goal > 0 ? '<div class="hm-bar"><i class="' + cls + '" style="width:' + pct + '%"></i></div>' : '') + '</div>';
+}
+function hmHeader(title, sub, act, goal, mode) {
+  return '<div class="hm-card"><div class="hm-card-t">' + jrEsc(title) + '</div>' + (sub ? '<div class="hm-card-s">' + jrEsc(sub) + '</div>' : '')
+    + hmBar('SRA', act.SRA, goal.SRA, mode, true) + hmBar('IC', act.IC, goal.IC, mode, true)
+    + '<div class="hm-mini"><span>CS <b>' + hmFmt(act.CS) + '</b></span><span>CAP <b>' + hmFmt(act.CAP) + '</b></span></div></div>';
+}
+function hmRow(name, sub, act, goal, mode, onclick) {
+  var sc = hmColor(act.SRA, goal.SRA, mode), ic = hmColor(act.IC, goal.IC, mode);
+  return '<button type="button" class="hm-row"' + (onclick ? ' onclick="' + onclick + '"' : ' disabled') + '><span class="hm-row-main"><span class="hm-row-n">' + jrEsc(name) + '</span>'
+    + (sub ? '<span class="hm-row-s">' + jrEsc(sub) + '</span>' : '') + '</span>'
+    + '<span class="hm-row-v"><span class="' + sc + '"><em>SRA</em>' + hmFmt(act.SRA) + '</span><span class="' + ic + '"><em>IC</em>' + hmFmt(act.IC) + '</span><span class="n"><em>CAP</em>' + hmFmt(act.CAP) + '</span></span>'
+    + (onclick ? '<span class="hm-chev">\u203A</span>' : '') + '</button>';
+}
+function hmSection(t) { return '<div class="hm-sec">' + t + '</div>'; }
+function hmRepGoal(e, mode) { return { SRA: repSraGoal(e, mode), IC: 0 }; }
+function hmEsc1(s) { return String(s).replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
+
+function hmBodyFor(st, me) {
+  var mode = HM_MODE, h = '';
+  var myEnt = WTD_MAP[HM_ME] || null;
+  var squad = me.squad || '', office = shortOffice(me.office);
+  var inSquad = function(sq) { return WTD_EMPLOYEES.filter(function(e) { return hmActive(e) && e.squad === sq; }); };
+  var sortReps = function(list, sq) {
+    var ld = (SQUAD_DB[sq] || {}).leader; ld = ld ? jrNorm(ld) : '';
+    return list.slice().sort(function(a, b) { return ((jrNorm(b.name) === ld) - (jrNorm(a.name) === ld)) || (hmVals(b, mode).SRA - hmVals(a, mode).SRA) || a.name.localeCompare(b.name); });
+  };
+  var repRows = function(list, sq) {
+    return sortReps(list, sq).map(function(e) {
+      var isLd = (SQUAD_DB[sq] || {}).leader && jrNorm(e.name) === jrNorm(SQUAD_DB[sq].leader);
+      return hmRow(e.name, isLd ? 'Leader' : '', hmVals(e, mode), hmRepGoal(e, mode), mode, "hmGo('rep','','" + hmEsc1(e.id) + "')");
+    }).join('');
+  };
+  if (st.level === 'rep') {
+    var e = WTD_MAP[st.rep], ro = hmRoster(st.rep) || {};
+    if (!e) return '<div class="hm-empty">No numbers found for this rep yet.</div>';
+    var v = hmVals(e, mode), g = repSraGoal(e, mode);
+    return hmHeader(e.name, [ro.squad, shortOffice(ro.office)].filter(Boolean).join(' \u00B7 '), v, { SRA: g, IC: 0 }, mode)
+      + '<div class="hm-grid">' + hmBar('CS', v.CS, 0, mode) + hmBar('CAP', v.CAP, 0, mode) + '</div>';
+  }
+  if (st.level === 'you') {
+    if (!myEnt) return '<div class="hm-empty">We don\u2019t have numbers for you yet this ' + (mode === 'wtd' ? 'week' : 'quarter') + '.</div>';
+    var mv = hmVals(myEnt, mode);
+    h += hmHeader(me.name, [squad, office].filter(Boolean).join(' \u00B7 '), mv, { SRA: repSraGoal(myEnt, mode), IC: 0 }, mode);
+    return h;
+  }
+  if (st.level === 'pod') {
+    var pod = st.key || me.pod, sq = st.key ? '' : squad;
+    if (!pod) return '<div class="hm-empty">You\u2019re not in a pod. Your squad is the next level.</div>';
+    var members = WTD_EMPLOYEES.filter(function(e) { var r = hmRoster(e.id); return hmActive(e) && r && r.pod === pod && (!sq || r.squad === sq); });
+    var goalSra = members.reduce(function(s, e) { return s + repSraGoal(e, mode); }, 0);
+    return hmHeader('Pod \u00B7 ' + pod, squad, hmSum(members, mode), { SRA: goalSra, IC: 0 }, mode) + hmSection('Members') + repRows(members, squad);
+  }
+  if (st.level === 'squad') {
+    var sk = st.key || squad;
+    if (!sk) return '<div class="hm-empty">No squad found for you yet.</div>';
+    var list = inSquad(sk), g2 = hmSquadGoals(sk, mode), ld = (SQUAD_DB[sk] || {}).leader;
+    h += hmHeader(sk, ld ? 'Leader: ' + ld : '', hmSum(list, mode), g2, mode);
+    var pods = {}; list.forEach(function(e) { var r = hmRoster(e.id); if (r && r.pod) (pods[r.pod] = pods[r.pod] || []).push(e); });
+    var pk = Object.keys(pods).sort();
+    if (pk.length) h += hmSection('Pods') + pk.map(function(p) {
+      return hmRow(p, pods[p].length + ' reps', hmSum(pods[p], mode), { SRA: pods[p].reduce(function(s, e) { return s + repSraGoal(e, mode); }, 0), IC: 0 }, mode, "hmGo('pod','" + hmEsc1(p) + "')");
+    }).join('');
+    return h + hmSection('Reps') + repRows(list, sk);
+  }
+  if (st.level === 'office') {
+    var of = st.key || office;
+    if (!of) return '<div class="hm-empty">No office found for you yet.</div>';
+    var og = hmOfficeGoals(of, mode), oa = hmOfficeActual(of, mode);
+    h += hmHeader(of, 'Office', oa, { SRA: og.SRA || 0, IC: og.IC || 0 }, mode);
+    var sqs = {}; WTD_EMPLOYEES.forEach(function(e) { if (hmActive(e) && e.squad && shortOffice(e.office) === of) sqs[e.squad] = 1; });
+    return h + hmSection('Squads') + Object.keys(sqs).sort().map(function(k) {
+      return hmRow(k, '', hmSum(inSquad(k), mode), hmSquadGoals(k, mode), mode, "hmGo('squad','" + hmEsc1(k) + "')");
+    }).join('');
+  }
+  if (st.level === 'region') {
+    var rg = hmRegion(mode);
+    h += hmHeader(hmRegionLabel(), 'Region', rg.act, { SRA: rg.goal.SRA, IC: rg.goal.IC }, mode) + hmSection('Offices');
+    return h + WH_OFFICES.map(function(o) {
+      var og2 = hmOfficeGoals(o[0], mode);
+      return hmRow(o[0], '', hmOfficeActual(o[0], mode), { SRA: og2.SRA || 0, IC: og2.IC || 0 }, mode, "hmGo('office','" + hmEsc1(o[0]) + "')");
+    }).join('');
+  }
+  return '';
+}
+
+function renderHome() {
+  var host = document.getElementById('hm-body'); if (!host) return;
+  if (HM_ME == null) HM_ME = hmLoad('consul_me');
+  var ready = ROSTER_EMPLOYEES.length > 0;
+  var me = HM_ME ? hmRoster(HM_ME) : null;
+  if (HM_ME && ready && !me) { HM_ME = null; hmStore('consul_me', null); }       // stored rep is no longer on the roster
+  var h = '';
+  if (HM_PENDING) {
+    h = '<div class="hm-login"><div class="jr-eyebrow">Is this you?</div><h2 class="jr-name">' + jrEsc(HM_PENDING.name) + '</h2>'
+      + '<button class="hm-btn pri" onclick="hmConfirm(true)">Yes, that\u2019s me</button><button class="hm-btn" onclick="hmConfirm(false)">No, go back</button></div>';
+  } else if (!HM_ME || !me) {
+    h = '<div class="hm-login"><div class="jr-eyebrow">Welcome</div><h2 class="jr-name">Who are you?</h2>'
+      + '<input id="hm-q" class="jr-input" type="tel" inputmode="tel" autocomplete="off" placeholder="Mobile number or Rep ID" onkeydown="if(event.key===\'Enter\')hmSignIn()">'
+      + '<button class="hm-btn pri" onclick="hmSignIn()"' + (ready ? '' : ' disabled') + '>' + (ready ? 'Continue' : 'Loading\u2026') + '</button>'
+      + '<div id="hm-msg" class="hm-msg"></div><div class="hm-note">Used only to find you. We\u2019ll remember this phone, so you won\u2019t be asked again.</div></div>';
+  } else {
+    var st = HM_STATE, hasPod = !!me.pod;
+    var levels = [['you', 'You'], hasPod ? ['pod', 'Pod'] : null, ['squad', 'Squad'], ['office', 'Office'], ['region', 'Region']].filter(Boolean);
+    var curTop = st.level === 'rep' ? (HM_STACK.length ? HM_STACK[0].level : 'squad') : st.level;
+    var drilled = HM_STACK.length > 0 || st.level === 'rep';
+    h = '<div class="jr-eyebrow">Hi, ' + jrEsc(String(me.name).split(' ')[0]) + '</div>'
+      + '<div class="hm-seg">' + levels.map(function(l) { return '<button type="button" class="' + (l[0] === curTop && !drilled ? 'on' : (l[0] === curTop ? 'on dim' : '')) + '" onclick="hmTab(\'' + l[0] + '\')">' + l[1] + '</button>'; }).join('') + '</div>'
+      + '<div class="hm-mode"><button type="button" class="' + (HM_MODE === 'wtd' ? 'on' : '') + '" onclick="hmSetMode(\'wtd\')">This week</button><button type="button" class="' + (HM_MODE === 'qtd' ? 'on' : '') + '" onclick="hmSetMode(\'qtd\')">This quarter</button></div>'
+      + (HM_STACK.length ? '<button type="button" class="jr-back" onclick="hmBack()">\u2039 Back</button>' : '')
+      + hmBodyFor(st, me)
+      + '<div class="hm-sec">More</div><div class="hm-links">'
+      + '<button type="button" onclick="hmOpen(\'countdown\')">Countdown</button><button type="button" onclick="hmOpen(\'calendar\')">Training calendar</button>'
+      + '<button type="button" onclick="hmOpen(\'journey\')">Rep Journey</button><button type="button" onclick="hmOpen(\'contacts\')">Corp contacts</button>'
+      + '<button type="button" onclick="openWeeklyHighlights()">Weekly highlights</button></div>'
+      + '<div id="hm-install"></div>'
+      + '<button type="button" class="hm-out" onclick="hmSignOut()">Not ' + jrEsc(String(me.name).split(' ')[0]) + '? Switch person</button>';
+  }
+  host.innerHTML = h;
+  hmInstallHint();
+}
+
+// ── Corp contacts ──
+function renderContacts() {
+  var host = document.getElementById('ct-body'); if (!host) return;
+  if (!CONTACTS.length) { host.innerHTML = '<div class="hm-empty">No contacts yet. Add rows to the \u201CContacts\u201D tab of the sheet (Name, Title, Group, Phone, Email).</div>'; return; }
+  var groups = [], map = {};
+  CONTACTS.forEach(function(c) { var g = c.group || 'Contacts'; if (!map[g]) { map[g] = []; groups.push(g); } map[g].push(c); });
+  host.innerHTML = groups.map(function(g) {
+    return hmSection(jrEsc(g)) + map[g].map(function(c) {
+      var tel = String(c.phone || '').replace(/[^\d+]/g, '');
+      return '<div class="ct-card"><div class="ct-n">' + jrEsc(c.name) + '</div>' + (c.title ? '<div class="ct-t">' + jrEsc(c.title) + '</div>' : '')
+        + '<div class="ct-b">' + (tel ? '<a href="tel:' + jrEsc(tel) + '">Call</a><a href="sms:' + jrEsc(tel) + '">Text</a>' : '') + (c.email ? '<a href="mailto:' + jrEsc(c.email) + '">Email</a>' : '') + '</div></div>';
+    }).join('');
+  }).join('');
+}
+
+// ── Installable app (home-screen icon) ──
+var _hmInstallEvt = null;
+window.addEventListener('beforeinstallprompt', function(e) { e.preventDefault(); _hmInstallEvt = e; hmInstallHint(); });
+function hmIsStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+function hmInstallHint() {
+  var el = document.getElementById('hm-install'); if (!el) return;
+  if (hmIsStandalone() || hmLoad('consul_install_dismissed')) { el.innerHTML = ''; return; }
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (_hmInstallEvt) el.innerHTML = '<div class="hm-inst"><span>Put Consul on your home screen.</span><button type="button" onclick="hmInstall()">Install</button><button type="button" class="x" onclick="hmDismissInstall()">\u2715</button></div>';
+  else if (ios) el.innerHTML = '<div class="hm-inst"><span>To install: tap <b>Share</b>, then <b>Add to Home Screen</b>.</span><button type="button" class="x" onclick="hmDismissInstall()">\u2715</button></div>';
+  else el.innerHTML = '';
+}
+function hmInstall() { if (_hmInstallEvt) { _hmInstallEvt.prompt(); _hmInstallEvt = null; hmInstallHint(); } }
+function hmDismissInstall() { hmStore('consul_install_dismissed', '1'); hmInstallHint(); }
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+  window.addEventListener('load', function() { navigator.serviceWorker.register('sw.js').catch(function() {}); });
+}
+
+// On a phone, open on Home instead of Overview (once data has loaded).
+function hmWeeklyFromMenu() {   // phone menu: Weekly Highlights replaces the Overview page
+  var mob = document.querySelector('.xii-mob-tab[data-tab="home"]'); if (mob) xiiMobSwitch('home', mob);
+  openWeeklyHighlights();
+}
+function hmAutoStart() {
+  if (!(window.matchMedia && matchMedia('(max-width:480px)').matches)) return;
+  var mob = document.querySelector('.xii-mob-tab[data-tab="home"]');
+  if (mob) xiiMobSwitch('home', mob);
+}
+
 // ── POD SNAPSHOT ─────────────────────────────────────────────────────────────
 let _podSnapMode = 'wtd';
 let _podSnapCurrent = { podName:'', squadKey:'' };
@@ -9499,6 +9846,15 @@ async function fetchSheetsData(opts) {
                event: String(r['event'] || '').trim().toLowerCase(), item: String(r['item'] || '').trim(), value: String(r['value'] || '').trim() };
     }).filter(function(x) { return x.item && (x.id || x.mobile); });
   } catch(e) { errors.push('Training Progress: ' + e.message); }
+  try {
+    await sleep(350);
+    var ctRes = await fetchWithTimeout(sheetsUrl('Contacts'), 15000);
+    if (!ctRes.ok) throw new Error('HTTP ' + ctRes.status);
+    CONTACTS = sheetsRowsToObjects((await ctRes.json()).values || []).map(function(r) {
+      return { name: String(r['name'] || '').trim(), title: String(r['title'] || r['role'] || '').trim(), group: String(r['group'] || r['department'] || '').trim(),
+               phone: String(r['phone'] || r['mobile'] || '').trim(), email: String(r['email'] || '').trim() };
+    }).filter(function(c) { return c.name; });
+  } catch(e) { CONTACTS = []; /* tab is optional */ }
 
   // ── New Hires ────────────────────────────────────────────────────────────────
   try {
@@ -9662,6 +10018,8 @@ async function fetchSheetsData(opts) {
   applyColPrefs('wtd');
   applyColPrefs('qtd');
   populateSquadSelects();
+  renderHome();
+  hmAutoStart();
 })();
 
 // ── WTD GOALS PANEL ─────────────────────────────────────────────────────────
@@ -10757,6 +11115,16 @@ function renderProductivity() {
 
 
 <!-- ── IN COMBINE 2 TAB ── -->
+<div class="tab-panel" id="panel-home">
+  <div class="hm-scroll" id="hm-scroll"><div class="hm-wrap" id="hm-body"></div></div>
+  <div class="footer-bar"><span class="footer-count">HOME</span><span class="footer-brand">■ XII — BUILDING CULTURE FORWARD ■</span></div>
+</div>
+
+<div class="tab-panel" id="panel-contacts">
+  <div class="hm-scroll"><div class="hm-wrap"><div class="jr-eyebrow">Corp contacts</div><h2 class="jr-name">Who to call.</h2><div id="ct-body"></div></div></div>
+  <div class="footer-bar"><span class="footer-count">CONTACTS</span><span class="footer-brand">■ XII — BUILDING CULTURE FORWARD ■</span></div>
+</div>
+
 <div class="tab-panel" id="panel-journey">
   <div class="jr-scroll" id="jr-scroll">
     <div class="jr-wrap">
