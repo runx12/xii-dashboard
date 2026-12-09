@@ -29,6 +29,7 @@
   --border: rgba(170,221,221,0.2);
   --row-hover: rgba(170,221,221,0.08);
   --card-bg: rgba(255,255,255,0.05);
+  --on-accent: #000000;   /* text on top of an accent-colored fill */
   /* Performance value states */
   --v-exceeds: #27d9d9;
   --v-exceeds-glow: rgba(39,217,217,0.65);
@@ -46,6 +47,7 @@
 }
 /* ── LIGHT MODE ── */
 body.light-mode {
+  --on-accent:       #FFFFFF;
   --cyan-light:      #1C1C1E;
   --cyan-dark:       #1C1C1E;
   --near-black:      #F0EDE8;
@@ -745,7 +747,7 @@ body.light-mode #training-calendar{--tc-accent:#0F7A6B;}
 .jr-phases{display:flex;gap:6px;margin:6px 0 16px;}
 .jr-ph{flex:1;text-align:center;padding:8px 2px;font:700 10px/1 Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;border-radius:4px;border:1px solid var(--border);color:var(--text-muted);}
 .jr-ph.done{background:rgba(45,196,142,.18);border-color:rgba(45,196,142,.5);color:#2DC48E;}
-.jr-ph.current{background:var(--cyan-light);border-color:var(--cyan-light);color:#000;}
+.jr-ph.current{background:var(--cyan-light);border-color:var(--cyan-light);color:var(--on-accent,#000);}
 .jr-ph.missed{border-color:rgba(239,100,100,.5);color:#EF6464;}
 .jr-next{display:block;margin:2px 0 22px;font:700 13px/1.3 Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--cyan-light);text-decoration:none;padding:6px 0;}
 .jr-next.done{color:#2DC48E;}
@@ -806,13 +808,13 @@ body.light-mode #training-calendar{--tc-accent:#0F7A6B;}
 .hm-wrap{max-width:560px;margin:0 auto;}
 .hm-login{padding-top:30px;}
 .hm-btn{display:block;width:100%;min-height:52px;margin-top:12px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--off-white);font:700 14px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;cursor:pointer;}
-.hm-btn.pri{background:var(--cyan-light);border-color:var(--cyan-light);color:#000;}
+.hm-btn.pri{background:var(--cyan-light);border-color:var(--cyan-light);color:var(--on-accent,#000);}
 .hm-btn:disabled{opacity:.5;}
 .hm-msg{min-height:20px;margin-top:12px;font-size:14px;color:#EF6464;}
 .hm-note{margin-top:6px;font-size:13px;color:var(--text-muted);line-height:1.4;}
 .hm-seg{display:flex;gap:6px;margin:8px 0 10px;}
 .hm-seg button{flex:1;min-height:46px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font:700 12px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:1.4px;text-transform:uppercase;cursor:pointer;}
-.hm-seg button.on{background:var(--cyan-light);border-color:var(--cyan-light);color:#000;}
+.hm-seg button.on{background:var(--cyan-light);border-color:var(--cyan-light);color:var(--on-accent,#000);}
 .hm-seg button.on.dim{background:transparent;color:var(--cyan-light);}
 .hm-mode{display:flex;gap:6px;margin-bottom:14px;}
 .hm-mode button{flex:1;min-height:40px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font:700 12px Helvetica Neue,Helvetica,Arial,sans-serif;letter-spacing:1px;cursor:pointer;}
@@ -2144,7 +2146,7 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
 </style>
 </head>
 <body>
-<div id="app-loading" aria-label="Loading"><div class="app-count" id="app-count">5</div></div>
+<div id="app-loading" aria-label="Loading"><div class="app-count" id="app-count">10</div></div>
 
 <!-- ── AUTH GATE OVERLAY ── -->
 <div id="xii-auth-gate">
@@ -2646,7 +2648,7 @@ const HR_SMS_NUMBER       = CONSUL_CONFIG.hr_sms_number      || '';
 // OFFICE_COLORS and OFFICE_MEETING_INFO are set after DOM ready (see applyBranding).
 // They are also aliased immediately here so early code that references them works.
 let OFFICE_COLORS      = Object.assign({}, CONSUL_CONFIG.office_colors);
-const OFFICE_MEETING_INFO = CONSUL_CONFIG.office_meeting_info;
+const OFFICE_MEETING_INFO = CONSUL_CONFIG.office_meeting_info || {};   // fallback; the Info tab in the sheet overrides it (see applyInfoTab)
 
 // ── applyBranding() — called once on DOMContentLoaded ─────────────────────────
 // Stamps brand text into footer/header elements and dynamically generates
@@ -2669,6 +2671,7 @@ function applyBranding() {
     if (acc.sand)        rs.setProperty('--sand',        acc.sand);
     if (acc.border)      rs.setProperty('--border',      acc.border);
     if (acc.row_hover)   rs.setProperty('--row-hover',   acc.row_hover);
+    if (acc.on_accent)   rs.setProperty('--on-accent',   acc.on_accent);
     if (!document.getElementById('consul-accent-light')) {
       const lm = [];
       if (acc.light_cyan_light) lm.push('--cyan-light:' + acc.light_cyan_light);
@@ -2678,6 +2681,7 @@ function applyBranding() {
       if (acc.light_sand)       lm.push('--sand:'       + acc.light_sand);
       if (acc.light_border)     lm.push('--border:'     + acc.light_border);
       if (acc.light_row_hover)  lm.push('--row-hover:'  + acc.light_row_hover);
+      if (acc.light_on_accent)  lm.push('--on-accent:'  + acc.light_on_accent);
       if (lm.length) {
         const st = document.createElement('style');
         st.id = 'consul-accent-light';
@@ -2686,7 +2690,10 @@ function applyBranding() {
       }
     }
   }
-  const footerText = '\u25a0 ' + brand + ' \u2014 ' + tagline + ' \u25a0';
+  // If the tagline already starts with the brand name, don't repeat it in the footer
+  const footerText = String(tagline).toUpperCase().indexOf(String(brand).toUpperCase()) === 0
+    ? '\u25a0 ' + tagline + ' \u25a0'
+    : '\u25a0 ' + brand + ' \u2014 ' + tagline + ' \u25a0';
 
   // Footer brand spans (all tabs)
   document.querySelectorAll('.footer-brand').forEach(el => { el.textContent = footerText; });
@@ -2935,7 +2942,7 @@ function paceOffices() {
 }
 function paceAccent(office) {
   if (/orange/i.test(office)) return PACE_GREEN;
-  return (CONSUL_CONFIG.office_colors || {})[office] || '#FF6200';
+  return (CONSUL_CONFIG.office_colors || {})[office] || '#1F51FF';
 }
 function paceAsOf() {
   var el = document.getElementById('pace-date-input');
@@ -6962,9 +6969,9 @@ function hmWeeklyFromMenu() {   // phone menu: Weekly Highlights replaces the Ov
   var mob = document.querySelector('.xii-mob-tab[data-tab="home"]'); if (mob) xiiMobSwitch('home', mob);
   openWeeklyHighlights();
 }
-function hmLoadTick() {   // 5 → 1 follows real progress (sheet requests started), not a timer
+function hmLoadTick() {   // 10 → 0 follows real progress (sheet requests started), not a timer
   var el = document.getElementById('app-count'); if (!el) return;
-  el.textContent = Math.max(1, 5 - Math.floor(Math.min(_loadN, LOAD_TOTAL) / LOAD_TOTAL * 5));
+  el.textContent = Math.max(0, 10 - Math.floor(Math.min(_loadN, LOAD_TOTAL) / LOAD_TOTAL * 10));
 }
 function hmHideLoading() { var el = document.getElementById('app-loading'); if (!el || el.classList.contains('done')) return; el.classList.add('done'); setTimeout(function() { el.style.display = 'none'; }, 350); }
 setTimeout(hmHideLoading, 25000);   // never leave someone staring at the spinner if a request hangs
@@ -9334,7 +9341,7 @@ function renderRankingsMobile(data) {
 const SHEETS_API_KEY = 'AIzaSyCpVnUmNfuldsnJ5BotzSSo89aVehuoctk';
 // SHEETS_ID and SHEETS_BASE are defined at top via CONSUL_CONFIG alias block — do not redeclare here
 
-var _loadN = 0, LOAD_TOTAL = 23;   // sheet requests started so far / expected in a normal load
+var _loadN = 0, LOAD_TOTAL = 24;   // sheet requests started so far / expected in a normal load
 function sheetsUrl(tab) {
   _loadN++; hmLoadTick();
   return SHEETS_BASE + '/' + SHEETS_ID + '/values/' + encodeURIComponent(tab)
@@ -9895,6 +9902,12 @@ async function fetchSheetsData(opts) {
                phone: String(r['phone'] || r['mobile'] || '').trim(), email: String(r['email'] || '').trim() };
     }).filter(function(c) { return c.name; });
   } catch(e) { CONTACTS = []; /* tab is optional */ }
+  try {
+    await sleep(350);
+    var inRes = await fetchWithTimeout(sheetsUrl('Info'), 15000);
+    if (!inRes.ok) throw new Error('HTTP ' + inRes.status);
+    applyInfoTab(sheetsRowsToObjects((await inRes.json()).values || []));
+  } catch(e) { /* tab is optional: the config's office_meeting_info stays in effect */ }
 
   // ── New Hires ────────────────────────────────────────────────────────────────
   try {
@@ -12572,6 +12585,51 @@ function xii_fmtPhone(raw) {
 }
 
 
+// ── INFO TAB → office address and meeting times ──
+// Reads the "Your office" rows (Office address, Meeting times) of the Info tab, per office, and
+// overrides CONSUL_CONFIG.office_meeting_info so a move or schedule change is a sheet edit only.
+function infoStrip(md) { return String(md || '').replace(/\[[^\]]*\]\([^)]*\)/g, '').replace(/\*\*/g, ''); }
+function infoParseAddress(md) {
+  return infoStrip(md).replace(/^\s*Address:\s*/i, '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean).join(', ');
+}
+function infoParseMeetings(md) {                      // bullets like "- Day and time: Tuesday 11:00am"
+  var out = [];
+  infoStrip(md).split(/\r?\n/).forEach(function(l) {
+    l = l.replace(/^\s*[-*\u2022]\s*/, '').replace(/^\s*Day and time:\s*/i, '').trim();
+    if (!l) return;
+    var m = /^(.*?)\s+(\d{1,2}(?::\d{2})?\s*[ap]m)\s*$/i.exec(l);
+    out.push(m ? { day: m[1].trim(), time: m[2].replace(/\s+/g, '').toLowerCase() } : { day: l, time: '' });
+  });
+  return out;
+}
+function applyInfoTab(rows) {
+  var byOffice = {};
+  rows.forEach(function(r) {
+    if (!/^(yes|y|true|1|x)$/i.test(String(r['visible'] || '').trim())) return;
+    var office = String(r['office'] || '').trim(), title = String(r['title'] || '').trim().toLowerCase();
+    if (!office || /^all$/i.test(office)) return;
+    var o = byOffice[office] = byOffice[office] || {};
+    if (title === 'office address') o.address = infoParseAddress(r['content']);
+    if (title === 'meeting times') o.meetings = infoParseMeetings(r['content']);
+  });
+  Object.keys(byOffice).forEach(function(office) {
+    var o = byOffice[office], cur = OFFICE_MEETING_INFO[office] || {}, next = Object.assign({}, cur);
+    if (o.address) next.address = o.address;
+    if (o.meetings && o.meetings.length) {
+      var times = o.meetings.map(function(m) { return m.time; }), same = times.every(function(t) { return t === times[0]; });
+      var days = o.meetings.map(function(m) { return m.day; });
+      next.days = days.length > 1 ? days.slice(0, -1).join(', ') + ' and ' + days[days.length - 1] : days[0];
+      next.time = same ? (times[0] || '') : '';
+      next.when = same ? '' : o.meetings.map(function(m) { return m.day + (m.time ? ' at ' + m.time : ''); }).join(' and ');   // different times per day
+    }
+    OFFICE_MEETING_INFO[office] = next;
+  });
+}
+function infoMeetingFor(office) {   // case-insensitive office lookup, falling back to the first office
+  var k = Object.keys(OFFICE_MEETING_INFO).filter(function(x) { return x.toLowerCase() === String(office || '').trim().toLowerCase(); })[0];
+  return OFFICE_MEETING_INFO[k] || Object.values(OFFICE_MEETING_INFO)[0] || {};
+}
+
 // ── BG CLEAR SMS ──────────────────────────────────────────────────────────────
 // Fires when BG checkbox is checked. Replaces old 4-message sequence.
 // Pulls meeting info from OFFICE_MEETING_INFO keyed by the rep's office.
@@ -12581,11 +12639,10 @@ function ob_sendBGClearSMS(emp) {
   const office     = emp.office || '';
   const adminFull  = ADMIN_DISPLAY_NAME || 'Admin';
   const adminFirst = adminFull.split(' ')[0];
-  const mtg        = OFFICE_MEETING_INFO[office] || Object.values(OFFICE_MEETING_INFO)[0] || {};
-  const days    = mtg.days    || 'TBD';
-  const time    = mtg.time    || 'TBD';
+  const mtg        = infoMeetingFor(office);
   const address = mtg.address || 'TBD';
-  const text = `Congratulations, your background check was approved and you should have a Sunrun login from OKTA in your inbox. Once you sign in to OKTA, you can order uniforms in the RunX Store, start training at RunX Learning, and log hours worked in Workday. You should also start coming to our meetings. The meetings are at ${address} on ${days} at ${time}. Text me back if you have any questions. - ${adminFirst}`;
+  const when    = mtg.when ? 'on ' + mtg.when : 'on ' + (mtg.days || 'TBD') + ' at ' + (mtg.time || 'TBD');   // "on Tuesday and Thursday at 11:00am"
+  const text = `Congratulations, your background check was approved and you should have a Sunrun login from OKTA in your inbox. Once you sign in to OKTA, you can order uniforms in the RunX Store, start training at RunX Learning, and log hours worked in Workday. You should also start coming to our meetings. The meetings are at ${address} ${when}. Text me back if you have any questions. - ${adminFirst}`;
   xii_sendSMS([{
     toLabel: name,
     phone: xii_fmtPhone(phone),
