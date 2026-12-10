@@ -3312,13 +3312,12 @@ function purgeExcludedReps() {
   if (!EXCLUDED_REP_IDS.size) return;
   const dropArr = a => { if (!Array.isArray(a)) return; for (let i = a.length - 1; i >= 0; i--) { const id = a[i] && (a[i].id != null ? a[i].id : a[i]['employee id']); if (id != null && EXCLUDED_REP_IDS.has(String(id))) a.splice(i, 1); } };
   const dropMap = m => { if (m) EXCLUDED_REP_IDS.forEach(id => { delete m[id]; }); };
-  [WTD_EMPLOYEES, QTD_EMPLOYEES, COMBINE2_EMPLOYEES, NEW_HIRE_EMPLOYEES, INSTALL_LIST, QTD_ASSISTS_LIST, GC_EMPLOYEES, rankingsData].forEach(dropArr);
+  [WTD_EMPLOYEES, QTD_EMPLOYEES, COMBINE2_EMPLOYEES, NEW_HIRE_EMPLOYEES, QTD_ASSISTS_LIST, GC_EMPLOYEES, rankingsData].forEach(dropArr);
   [LW_MAP, REP_DETAIL_MAP, CLOSED_DEALS_MAP, RANKINGS_MAP].forEach(dropMap);
   buildPerfMaps();
 }
 let COMBINE2_EMPLOYEES = []; // Populated from Google Sheets
 let NEW_HIRE_EMPLOYEES = []; // Populated from Google Sheets
-let INSTALL_LIST       = []; // Populated from Google Sheets — Install List tab (self gen calc)
 let QTD_ASSISTS_LIST   = []; // Populated from Google Sheets — QTD_Assists tab (one row per rep, pre-totaled)
 let CLOSED_DEALS_MAP   = {}; // Keyed by rep ID — closed deal tally counter (New Hires)
 let REP_DETAIL_MAP     = {}; // Keyed by employee ID — populated by Rep Detail tab
@@ -4134,28 +4133,21 @@ function ovToggleTargetsPanel() {
 // ── LEADERSHIP PULSE CALCULATIONS ──────────────────────────────────────────────
 
 function calcSelfGen() {
-  // Filtered to CONSUL_CONFIG.offices. sheetsRowsToObjects lowercases all headers.
-  // An SRA is truly Self Gen if: metric == SRA, assist/own == Own,
-  // AND its address does NOT appear in any Assist row at the same metric.
-  if (!INSTALL_LIST.length) return { selfGen: null, total: null, pct: null };
+  // Self Gen % = 1 - (assisted SRAs / total SRAs), for CONSUL_CONFIG.offices.
+  // Assisted SRAs: SRA column of the QTD_Assists tab. Total SRAs: SRA from the Totals tab (TOTALS_OFFICE).
+  if (!QTD_ASSISTS_LIST.length || !Object.keys(TOTALS_OFFICE).length) return { selfGen: null, total: null, pct: null };
   var officeSet = new Set(CONSUL_CONFIG.offices);
-  var officeRows = INSTALL_LIST.filter(function(r) {
-    return officeSet.has((r['office'] || '').trim());
-  });
-  var sraRows = officeRows.filter(function(r) {
-    return (r['metric'] || '').trim().toUpperCase() === 'SRA';
-  });
-  var assistAddrs = new Set(
-    sraRows
-      .filter(function(r) { return (r['assist/own'] || '').trim().toLowerCase() === 'assist'; })
-      .map(function(r) { return (r['customer address'] || '').trim().toLowerCase(); })
-  );
-  var selfGen = sraRows.filter(function(r) {
-    return (r['assist/own'] || '').trim().toLowerCase() === 'own' &&
-           !assistAddrs.has((r['customer address'] || '').trim().toLowerCase());
-  }).length;
-  var total = sraRows.length;
-  return { selfGen: selfGen, total: total, pct: total > 0 ? Math.round(selfGen / total * 100) : null };
+  var rosterOffice = {};
+  ROSTER_EMPLOYEES.forEach(function(e) { rosterOffice[String(e.id)] = e.office; });
+  var total = 0;
+  CONSUL_CONFIG.offices.forEach(function(o) { var t = TOTALS_OFFICE[o]; if (t) total += t.sra || 0; });
+  var assist = QTD_ASSISTS_LIST.reduce(function(s, e) {
+    var off = rosterOffice[String(e.id)] || e.office;
+    return officeSet.has(off) ? s + (e.sra || 0) : s;
+  }, 0);
+  if (!(total > 0)) return { selfGen: null, total: null, pct: null };
+  var selfGen = Math.max(0, total - assist);
+  return { selfGen: selfGen, total: total, pct: Math.round((1 - Math.min(assist, total) / total) * 100) };
 }
 
 function calcRepsHitStatus() {
@@ -9343,7 +9335,7 @@ function renderRankingsMobile(data) {
 const SHEETS_API_KEY = 'AIzaSyCpVnUmNfuldsnJ5BotzSSo89aVehuoctk';
 // SHEETS_ID and SHEETS_BASE are defined at top via CONSUL_CONFIG alias block — do not redeclare here
 
-var _loadN = 0, LOAD_TOTAL = 24;   // sheet requests started so far / expected in a normal load
+var _loadN = 0, LOAD_TOTAL = 23;   // sheet requests started so far / expected in a normal load
 function sheetsUrl(tab) {
   _loadN++; hmLoadTick();
   return SHEETS_BASE + '/' + SHEETS_ID + '/values/' + encodeURIComponent(tab)
@@ -9924,15 +9916,6 @@ async function fetchSheetsData(opts) {
     if (nhRows.length) { NEW_HIRE_EMPLOYEES.length = 0; nhRows.forEach(function(e){ NEW_HIRE_EMPLOYEES.push(e); }); }
     ob_syncNewHires();
   } catch(e) { errors.push('New Hires: ' + e.message); }
-
-  // ── Install List (Self Gen calculation) ──────────────────────────────────────
-  try {
-    var ilRes = await fetchWithTimeout(sheetsUrl('Install List'));
-    if (!ilRes.ok) throw new Error('HTTP ' + ilRes.status);
-    var ilRows = sheetsRowsToObjects((await ilRes.json()).values || []);
-    if (ilRows.length) { INSTALL_LIST.length = 0; ilRows.forEach(function(r){ r['office'] = shortOffice(r['office'] || ''); INSTALL_LIST.push(r); }); }
-    if (typeof renderLeadershipPulse === 'function') renderLeadershipPulse(null);
-  } catch(e) { errors.push('Install List: ' + e.message); }
 
   // ── QTD_Assists (pre-totaled per rep — replaces old Install List assist calc) ─
   try {
