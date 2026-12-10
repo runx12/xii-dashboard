@@ -10107,9 +10107,14 @@ async function fetchSheetsData(opts) {
     var ctRes = await fetchWithTimeout(sheetsUrl('Contacts'), 15000);
     if (!ctRes.ok) throw new Error('HTTP ' + ctRes.status);
     CONTACTS = sheetsRowsToObjects((await ctRes.json()).values || []).map(function(r) {
-      return { name: String(r['name'] || '').trim(), title: String(r['title'] || r['role'] || '').trim(), group: String(r['group'] || r['department'] || '').trim(),
-               phone: String(r['phone'] || r['mobile'] || '').trim(), email: String(r['email'] || '').trim() };
-    }).filter(function(c) { return c.name; });
+      // Works for both layouts: Name|Title|Group|Phone|Email and the RunX layout Category|Name|Description|Phone|Email|Hours|Order|Visible
+      return { name: String(r['name'] || '').trim(), title: String(r['title'] || r['role'] || r['description'] || '').trim(),
+               group: String(r['group'] || r['department'] || r['category'] || '').trim(),
+               phone: String(r['phone'] || r['mobile'] || '').trim(), email: String(r['email'] || '').trim(),
+               _hide: /^(no|n|hide|hidden|false)$/i.test(String(r['visible'] || '').trim()), _order: Number(r['order']) || 0 };
+    }).filter(function(c) { return c.name && !c._hide; })
+      .map(function(c, i) { c._i = i; return c; })
+      .sort(function(a, b) { return (a._order - b._order) || (a._i - b._i); });
   } catch(e) { CONTACTS = []; /* tab is optional */ }
   try {
     await sleep(350);
