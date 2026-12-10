@@ -4125,7 +4125,7 @@ function buildProgressCard(cat, target, actual, pace, prefix){
   </div>`;
 }
 // ── OVERVIEW OFFICE STATE ──
-// Primary block is always Newport Beach + Orange County ("twelve") — not user-configurable
+// Primary block = CONSUL_CONFIG.offices — not user-configurable here
 let ovCompareOffice = null; // null = compare section hidden; set by applyBranding
 
 function ovSetCompare(office) {
@@ -4294,7 +4294,7 @@ function renderOverview(){
   // qtdPace not yet computed here — call after it's derived below
   // (moved to after qtdPace is available — see call site below)
 
-  // ── Primary block always = Newport Beach + Orange County ("twelve") ──
+  // ── Primary block = CONSUL_CONFIG.offices ──
   // Primary offices = CONSUL_CONFIG.offices
   const primaryFilter = e => CONSUL_CONFIG.offices.includes(e.office);
 
@@ -4394,7 +4394,7 @@ function renderOverview(){
   compareSection.style.display = '';
 
   // Office label color
-  const officeColors = {'Newport Beach':'var(--cyan-light)','Orange County':'var(--sand)','Riverside':'var(--cyan-dark)'};
+  const officeColors = {'Orange County':'var(--sand)','Riverside':'var(--cyan-dark)'};
   const cColor = officeColors[ovCompareOffice] || 'var(--cyan-light)';
   document.getElementById('ov-compare-label').textContent = ovCompareOffice;
   document.getElementById('ov-compare-label').style.color = cColor;
@@ -5083,11 +5083,11 @@ function qtdToggleOffice(val){
   } else {
     if(qtdOffices.has(val)){
       qtdOffices.delete(val);
-      const id={'Riverside':'qtd-f-riverside','Newport Beach':'qtd-f-newport','Orange County':'qtd-f-oc'}[val];
+      const id={'Riverside':'qtd-f-riverside','Orange County':'qtd-f-oc'}[val];
       document.getElementById(id).classList.remove('active');
     } else {
       qtdOffices.add(val);
-      const id={'Riverside':'qtd-f-riverside','Newport Beach':'qtd-f-newport','Orange County':'qtd-f-oc'}[val];
+      const id={'Riverside':'qtd-f-riverside','Orange County':'qtd-f-oc'}[val];
       document.getElementById(id).classList.add('active');
     }
     const allOn=qtdOffices.size===2;
@@ -5495,7 +5495,6 @@ function renderRoster(){
   const search=document.getElementById('roster-search').value.toLowerCase();
   let data=[...ROSTER_EMPLOYEES];
   if(rosterOfficeFilter==='Riverside') data=data.filter(e=>e.office==='Riverside');
-  else if(rosterOfficeFilter==='Newport Beach') data=data.filter(e=>e.office==='Newport Beach');
   else if(rosterOfficeFilter==='Orange County') data=data.filter(e=>e.office==='Orange County');
   if(search) data=data.filter(e=>e.name.toLowerCase().includes(search)||(e.squad&&e.squad.toLowerCase().includes(search))||(e.mobile&&e.mobile.replace(/[^0-9]/g,'').includes(search.replace(/[^0-9]/g,''))));
 
@@ -5513,7 +5512,6 @@ function renderRoster(){
   document.getElementById('roster-stats').innerHTML=`
     <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value">${data.length}</div><div class="stat-sub">employees</div></div>
     <div class="stat-card"><div class="stat-label">Riverside</div><div class="stat-value">${data.filter(e=>e.office==='Riverside').length}</div><div class="stat-sub">reps</div></div>
-    <div class="stat-card"><div class="stat-label">Newport Beach</div><div class="stat-value">${data.filter(e=>e.office==='Newport Beach').length}</div><div class="stat-sub">reps</div></div>
     <div class="stat-card"><div class="stat-label">Orange County</div><div class="stat-value">${data.filter(e=>e.office==='Orange County').length}</div><div class="stat-sub">reps</div></div>
     <div class="stat-card"><div class="stat-label">No Squad</div><div class="stat-value" style="color:#F2CF9C">${data.filter(e=>!e.squad||e.squad==="Term'd"||e.squad==='').length}</div><div class="stat-sub">need action</div></div>`;
 
@@ -6089,7 +6087,7 @@ function whDraw(cv, kind, d) {
   var rect = function(x, y, w, h, f, s, lw) { if (f) { c.fillStyle = f; c.fillRect(x, y, w, h); } if (s) { c.strokeStyle = s; c.lineWidth = lw || 1; c.strokeRect(x, y, w, h); } };
   var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var md = function(x) { return MON[x.getMonth()] + ' ' + x.getDate(); };
-  var region = ((typeof CONSUL_CONFIG !== 'undefined' && CONSUL_CONFIG.region_label) || 'Originals Region').toUpperCase();
+  var region = hmRegionLabel().toUpperCase();
   rect(0, 0, W, H, WH_CREAM);
   var L = 78, R = W - 78;
   tx(region + ' | WEEK OF ' + md(d.mon).toUpperCase(), L, 50, '700 14px ' + SANS2, WH_BLUE, 'left', 2.6);
@@ -6313,7 +6311,7 @@ function orDraw(cv, d) {
   };
   var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DOW = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
   var md = function(x) { return MON[x.getMonth()] + ' ' + x.getDate(); };
-  var region = ((typeof CONSUL_CONFIG !== 'undefined' && CONSUL_CONFIG.region_label) || 'Originals Region').toUpperCase();
+  var region = hmRegionLabel().toUpperCase();
   var GREY = '#6f6a5d', MUTED = '#7a7568', RULE = '#DDD5C4';
   rect(0, 0, W, H, WH_CREAM);
   var L = 64, R = W - 64;
@@ -10525,7 +10523,6 @@ document.addEventListener('keydown', function(e) {
         <select id="ob-mf-office" style="background:rgba(255,255,255,0.05);border:0.5px solid rgba(170,221,221,0.25);color:var(--off-white);font-family:Helvetica Neue,sans-serif;font-size:15px;padding:10px 12px;outline:none;width:100%;box-sizing:border-box;color-scheme:dark;">
           <option value="">— Select —</option>
           <option>Riverside</option>
-          <option>Newport Beach</option>
           <option>Orange County</option>
           <option>Inland OC</option>
         </select></div>
@@ -10676,7 +10673,6 @@ document.addEventListener('keydown', function(e) {
           <option value="">— Select —</option>
           <option value="Riverside">Riverside</option>
           <option value="Orange County">Orange County</option>
-          <option value="Newport Beach">Newport Beach</option>
           <option value="Inland OC">Inland OC</option>
           <option value="Other">Other</option>
         </select>
@@ -10767,7 +10763,6 @@ document.addEventListener('keydown', function(e) {
           <option value="">— Select Office —</option>
           <option value="Riverside">Riverside</option>
           <option value="Orange County">Orange County</option>
-          <option value="Newport Beach">Newport Beach</option>
           <option value="Inland OC">Inland OC</option>
           <option value="Other">Other</option>
         </select>
@@ -10919,7 +10914,6 @@ document.addEventListener('keydown', function(e) {
       <div class="rk-chk-panel" id="rk-panel-office">
         <label class="rk-chk-item checked"><input type="checkbox" id="rkc-office-all" checked onchange="rkChkAll('office')"> All Offices</label>
         <label class="rk-chk-item"><input type="checkbox" id="rkc-office-rv"  value="Riverside"     onchange="rkChkChange('office')"> Riverside</label>
-        <label class="rk-chk-item"><input type="checkbox" id="rkc-office-nb"  value="Newport Beach" onchange="rkChkChange('office')"> Newport Beach</label>
         <label class="rk-chk-item"><input type="checkbox" id="rkc-office-oc"  value="Orange County" onchange="rkChkChange('office')"> Orange County</label>
       </div>
     </div>
