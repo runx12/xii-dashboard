@@ -803,7 +803,24 @@ body.light-mode #training-calendar{--tc-accent:#0F7A6B;}
 .app-count{font-family:'Barlow Condensed','Anton',Impact,'Arial Narrow',sans-serif;font-weight:700;font-size:96px;line-height:1;color:var(--cyan-light);}
 /* ── Phone Home ── */
 @media (max-width:480px){#gis-signin-btn{display:none !important;}}
-.tab-home,.tab-contacts{display:none !important;}
+.tab-home,.tab-contacts,.tab-weekly{display:none !important;}
+body.role-rep .tab-home,body.role-rep .tab-contacts,body.role-rep .tab-weekly{display:block !important;}
+.gw-hide{display:none !important;}
+#gw-login{position:fixed;inset:0;z-index:100000;background:var(--near-black);display:none;align-items:center;justify-content:center;padding:24px;overflow:auto;}
+#gw-login.open{display:flex;}
+.gw-card{width:100%;max-width:380px;font-family:Helvetica Neue,Helvetica,Arial,sans-serif;}
+.gw-logo{height:36px;margin-bottom:28px;}
+.gw-logo svg,.gw-logo img{height:36px;width:auto;max-width:100%;}
+.gw-eyebrow{font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--cyan-dark);margin-bottom:10px;}
+.gw-title{font-size:26px;font-weight:700;color:var(--off-white);margin:0 0 8px;line-height:1.15;}
+.gw-sub{font-size:14px;color:var(--text-muted);line-height:1.5;margin:0 0 22px;}
+.gw-in{width:100%;box-sizing:border-box;background:transparent;border:1px solid var(--border);color:var(--off-white);font:inherit;font-size:18px;padding:15px 14px;letter-spacing:1px;outline:none;}
+.gw-in:focus{border-color:var(--cyan-light);}
+.gw-btn{display:block;width:100%;margin-top:12px;padding:15px;background:var(--cyan-light);color:var(--on-accent,#000);border:0;font:inherit;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;}
+.gw-btn.sec{background:transparent;color:var(--text-muted);border:1px solid var(--border);}
+.gw-btn[disabled]{opacity:.5;cursor:default;}
+.gw-msg{min-height:20px;margin-top:14px;font-size:13px;color:#F05252;line-height:1.4;}
+.gw-msg.ok{color:#2DC48E;}
 .hm-scroll{flex:1;min-height:0;overflow:auto;padding:22px 16px 90px;-webkit-overflow-scrolling:touch;}
 .hm-wrap{max-width:560px;margin:0 auto;}
 .hm-login{padding-top:30px;}
@@ -2147,6 +2164,27 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
 </head>
 <body>
 <div id="app-loading" aria-label="Loading"><div class="app-count" id="app-count">10</div></div>
+<div id="gw-login" role="dialog" aria-label="Sign in">
+  <div class="gw-card">
+    <div class="gw-logo" id="gw-logo"></div>
+    <div id="gw-step1">
+      <div class="gw-eyebrow">Sign in</div>
+      <h1 class="gw-title">Welcome</h1>
+      <p class="gw-sub">Enter your mobile number or Rep ID. We will email you a 6-digit code. Leaders and HR: enter your access key instead.</p>
+      <input class="gw-in" id="gw-ident" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="Mobile, Rep ID, or access key" onkeydown="if(event.key==='Enter')gwSubmit1()">
+      <button class="gw-btn" id="gw-go1" onclick="gwSubmit1()">Continue</button>
+    </div>
+    <div id="gw-step2" style="display:none">
+      <div class="gw-eyebrow">Check your email</div>
+      <h1 class="gw-title">Enter your code</h1>
+      <p class="gw-sub">If you are on the roster with an email on file, we sent a 6-digit code. It can take a minute.</p>
+      <input class="gw-in" id="gw-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code" onkeydown="if(event.key==='Enter')gwSubmit2()">
+      <button class="gw-btn" id="gw-go2" onclick="gwSubmit2()">Sign in</button>
+      <button class="gw-btn sec" onclick="gwBack()">Start over</button>
+    </div>
+    <div class="gw-msg" id="gw-msg"></div>
+  </div>
+</div>
 
 <!-- ── AUTH GATE OVERLAY ── -->
 <div id="xii-auth-gate">
@@ -2193,6 +2231,7 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
 <div class="tab-bar">
   <div class="tab tab-home" onclick="switchTab('home',this)">Home</div>
   <div class="tab tab-contacts" onclick="switchTab('contacts',this)">Corp Contacts</div>
+  <div class="tab tab-weekly" onclick="openWeeklyHighlights()">Weekly Highlights</div>
   <div class="tab active" onclick="switchTab('overview',this)">Overview</div>
   <div class="tab" onclick="switchTab('wtd',this)">Squads</div>
   <div class="tab" onclick="switchTab('pace',this)">Pace</div>
@@ -3705,6 +3744,7 @@ function groupRows(data, keyFn, labelFn){
 
 // ── TAB SWITCHING ──
 function switchTab(id, el){
+  if (GW_ON && !gwTabAllowed(id)) return;
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById('panel-'+id).classList.add('active');
@@ -6678,6 +6718,7 @@ var HM_REFRESH_LABEL = 'Updated daily at 7:00 AM PT';
 
 function hmStore(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 function hmLogoutFromMenu() {
+  if (GW_ON) { gwLogout(); return; }
   var m = document.getElementById('xii-mob-menu'), b = document.getElementById('xii-hamburger-btn');
   if (m) m.classList.remove('open'); if (b) b.classList.remove('open');
   hmSignOut();
@@ -6764,7 +6805,7 @@ function hmConfirm(yes) {
   if (yes && HM_PENDING) { HM_ME = String(HM_PENDING.id); hmStore('consul_me', HM_ME); HM_STATE = { level: hmDefaultLevel(), key: '', rep: '' }; HM_STACK = []; }
   HM_PENDING = null; renderHome();
 }
-function hmSignOut() { HM_ME = null; hmStore('consul_me', null); HM_PENDING = null; HM_STACK = []; renderHome(); }
+function hmSignOut() { if (GW_ON) { gwLogout(); return; } HM_ME = null; hmStore('consul_me', null); HM_PENDING = null; HM_STACK = []; renderHome(); }
 function hmDefaultLevel() {
   var me = hmRoster(HM_ME); if (!me) return 'you';
   var nm = jrNorm(me.name);
@@ -6902,7 +6943,8 @@ function hmBodyFor(st, me) {
 
 function renderHome() {
   var host = document.getElementById('hm-body'); if (!host) return;
-  if (HM_ME == null) HM_ME = hmLoad('consul_me');
+  if (GW_ON && GW.me && GW.me.repId) HM_ME = String(GW.me.repId);
+  else if (HM_ME == null) HM_ME = hmLoad('consul_me');
   var ready = ROSTER_EMPLOYEES.length > 0;
   var me = HM_ME ? hmRoster(HM_ME) : null;
   if (HM_ME && ready && !me) { HM_ME = null; hmStore('consul_me', null); }       // stored rep is no longer on the roster
@@ -6983,7 +7025,7 @@ setTimeout(hmHideLoading, 25000);   // never leave someone staring at the spinne
 window.addEventListener('error', function() { setTimeout(hmHideLoading, 4000); });
 function hmAutoStart() {
   if (!(window.matchMedia && matchMedia('(max-width:480px)').matches)) return;
-  var mob = document.querySelector('.xii-mob-tab[data-tab="home"]');
+  var mob = document.querySelector('.xii-mob-tab[data-tab="' + (GW_ON && gwRole() === 'hr' ? 'journey' : 'home') + '"]');
   if (mob) xiiMobSwitch('home', mob);
 }
 
@@ -7758,6 +7800,13 @@ function ob_fromInputDate(d) {
   return d;
 }
 
+var ob_imAddr0 = '';
+function ob_copyAddress() {
+  var v = document.getElementById('ob-im-address').value || '', b = document.getElementById('ob-im-addr-copy');
+  var done = function() { if (b) { b.textContent = 'Copied'; setTimeout(function() { b.textContent = 'Copy'; }, 1500); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, done);
+  else { var t = document.getElementById('ob-im-address'); t.select(); try { document.execCommand('copy'); } catch (e) {} done(); }
+}
 function ob_openInfoModal(id) {
   const emp = ob_employees.find(e => String(e.id) === String(id));
   if (!emp) return;
@@ -7774,6 +7823,8 @@ function ob_openInfoModal(id) {
   document.getElementById('ob-im-referral').value = emp.referral      || '';
   document.getElementById('ob-im-leader').value   = emp.leader        || '';
   document.getElementById('ob-im-notes').value    = emp.notes         || '';
+  document.getElementById('ob-im-address').value  = emp.address       || '';
+  ob_imAddr0 = emp.address || '';
   const hdWrap = document.getElementById('ob-im-hiredate-wrap');
   const hdVal  = document.getElementById('ob-im-hiredate');
   if (emp.startDate) {
@@ -7816,6 +7867,9 @@ function ob_saveInfoModal() {
   emp.referral      = document.getElementById('ob-im-referral').value.trim();
   emp.leader        = document.getElementById('ob-im-leader').value.trim();
   emp.notes         = document.getElementById('ob-im-notes').value.trim();
+  var newAddr = document.getElementById('ob-im-address').value.trim();
+  var addrChanged = newAddr !== String(ob_imAddr0 || '').trim();   // only write the address if it was edited (ConveYour owns it otherwise)
+  if (addrChanged) emp.address = newAddr;
   if (emp._sheetRow) {
     obWriteCells(emp, [
       [OB_COL.name,          emp.name],
@@ -7826,7 +7880,7 @@ function ob_saveInfoModal() {
       [OB_COL.referral,      emp.referral],
       [OB_COL.leader,        emp.leader],
       [OB_COL.notes,         emp.notes]
-    ]);
+    ].concat(addrChanged ? [[OB_COL.address, emp.address]] : []));
   }
   ob_closeInfoModal();
   ob_showToast('✓ ' + ob_cap(emp.name) + ' — saved');
@@ -9335,14 +9389,171 @@ function renderRankingsMobile(data) {
 const SHEETS_API_KEY = 'AIzaSyCpVnUmNfuldsnJ5BotzSSo89aVehuoctk';
 // SHEETS_ID and SHEETS_BASE are defined at top via CONSUL_CONFIG alias block — do not redeclare here
 
+
+// ══════════════════════════════════════════════════════════════════════════════
+// GATEWAY — when CONSUL_CONFIG.gateway_url is set, everything goes through the
+// Consul Gateway (Apps Script) instead of reading the Sheet directly:
+//   sign-in (key, or phone/ID + emailed code) → signed session → role-filtered data.
+// With no gateway_url the app behaves exactly as before (public Sheet + API key).
+// ══════════════════════════════════════════════════════════════════════════════
+var GW_URL = (typeof CONSUL_CONFIG !== 'undefined' && CONSUL_CONFIG.gateway_url) || '';
+var GW_ON  = !!GW_URL;
+var GW = { token: null, me: null, tabs: null, promise: null, ident: '' };
+var GW_ROLE_TABS = {                       // desktop tabs each role may open ('*' = all)
+  rep:    ['home', 'contacts', 'countdown', 'calendar'],
+  hr:     ['onboard-employee', 'journey'],
+  leader: '*',                              // everything except Onboard
+  owner:  '*'
+};
+var GW_MOB_ITEMS = {                       // phone menu items each role sees
+  rep:    ['home', 'weekly', 'countdown', 'calendar', 'contacts', 'logout'],
+  hr:     ['journey', 'logout'],
+  leader: ['home', 'weekly', 'countdown', 'calendar', 'journey', 'contacts', 'logout'],
+  owner:  ['home', 'weekly', 'countdown', 'calendar', 'journey', 'contacts', 'data', 'logout']
+};
+function gwRole() { return (GW.me && GW.me.role) || ''; }
+function gwTabAllowed(id) {
+  if (!GW_ON) return true;
+  var r = GW_ROLE_TABS[gwRole()];
+  if (!r) return false;
+  if (r === '*') return !(gwRole() === 'leader' && id === 'onboard-employee');
+  return r.indexOf(id) > -1;
+}
+function gwSave() { try { localStorage.setItem('consul_gw', JSON.stringify({ token: GW.token, me: GW.me })); } catch (e) {} }
+function gwLoadSaved() {
+  try { var j = JSON.parse(localStorage.getItem('consul_gw') || 'null'); if (j && j.token && j.me) { GW.token = j.token; GW.me = j.me; return true; } } catch (e) {}
+  return false;
+}
+function gwLogout() {
+  try { localStorage.removeItem('consul_gw'); localStorage.removeItem('consul_me'); } catch (e) {}
+  GW.token = null; GW.me = null; GW.tabs = null; GW.promise = null;
+  location.reload();
+}
+async function gwCall(body, ms) {
+  var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function() { ctl.abort(); }, ms || 45000) : null;
+  try {
+    var res = await fetch(GW_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined });
+    var j = await res.json();
+    if (j && j.error === 'auth' && body.token) { gwLogout(); }
+    return j;
+  } catch (e) {
+    return { ok: false, error: 'Could not reach the server. Check your connection and try again.' };
+  } finally { if (timer) clearTimeout(timer); }
+}
+function gwData() {
+  if (!GW.promise) {
+    gwStartCountdown();
+    GW.promise = gwCall({ action: 'data', token: GW.token }).then(function(r) {
+      if (!r.ok) { GW.promise = null; throw new Error(r.error || 'data'); }
+      GW.tabs = r.tabs; if (r.me) { GW.me = r.me; gwSave(); }
+      return r;
+    });
+  }
+  return GW.promise;
+}
+async function gwTabResponse(tab) {
+  await gwData();
+  var values = (GW.tabs && GW.tabs[tab]) || [];
+  return { ok: true, status: 200, json: async function() { return { values: values }; } };
+}
+var _gwCdTimer = null;
+function gwStartCountdown() {            // 10 → 0 while the single data request runs
+  var n = 10, el = document.getElementById('app-count');
+  if (_gwCdTimer) clearInterval(_gwCdTimer);
+  if (el) el.textContent = n;
+  _gwCdTimer = setInterval(function() { n = Math.max(0, n - 1); if (el) el.textContent = n; if (n === 0) { clearInterval(_gwCdTimer); _gwCdTimer = null; } }, 1000);
+}
+// ---- sign-in screen ----
+function gwMsg(t, ok) { var m = document.getElementById('gw-msg'); if (m) { m.textContent = t || ''; m.className = 'gw-msg' + (ok ? ' ok' : ''); } }
+function gwShowLogin() {
+  var el = document.getElementById('gw-login'); if (!el) return;
+  var lg = document.getElementById('gw-logo');
+  if (lg && !lg.innerHTML && typeof CONSUL_CONFIG !== 'undefined' && CONSUL_CONFIG.logo_svg) {
+    var ls = CONSUL_CONFIG.logo_svg; lg.innerHTML = (typeof ls === 'object') ? (document.documentElement.classList.contains('light') || document.body.classList.contains('light') ? (ls.light || ls.dark) : (ls.dark || ls.light)) : ls;
+  }
+  el.classList.add('open');
+  setTimeout(function() { var i = document.getElementById('gw-ident'); if (i) i.focus(); }, 50);
+}
+function gwBack() {
+  document.getElementById('gw-step2').style.display = 'none';
+  document.getElementById('gw-step1').style.display = '';
+  document.getElementById('gw-code').value = ''; gwMsg('');
+}
+function gwBusy(id, on, label) { var b = document.getElementById(id); if (!b) return; b.disabled = on; if (label) b.textContent = label; }
+async function gwSubmit1() {
+  var v = (document.getElementById('gw-ident').value || '').trim();
+  if (!v) { gwMsg('Enter your mobile number, Rep ID, or access key.'); return; }
+  gwMsg(''); gwBusy('gw-go1', true, 'One moment…');
+  var isKey = /[A-Za-z]/.test(v);
+  var r = await gwCall(isKey ? { action: 'login_key', key: v } : { action: 'login_start', identifier: v });
+  gwBusy('gw-go1', false, 'Continue');
+  if (!r.ok) { gwMsg(r.error || 'Something went wrong.'); return; }
+  if (isKey) { GW.token = r.token; GW.me = r.me; gwSave(); gwLoginDone(); return; }
+  GW.ident = v;
+  document.getElementById('gw-step1').style.display = 'none';
+  document.getElementById('gw-step2').style.display = '';
+  gwMsg(r.message || '', true);
+  setTimeout(function() { var c = document.getElementById('gw-code'); if (c) c.focus(); }, 50);
+}
+async function gwSubmit2() {
+  var c = (document.getElementById('gw-code').value || '').replace(/\D/g, '');
+  if (c.length !== 6) { gwMsg('Enter the 6-digit code from your email.'); return; }
+  gwMsg(''); gwBusy('gw-go2', true, 'Checking…');
+  var r = await gwCall({ action: 'login_verify', identifier: GW.ident, code: c });
+  gwBusy('gw-go2', false, 'Sign in');
+  if (!r.ok) { gwMsg(r.error || 'That code did not work.'); return; }
+  GW.token = r.token; GW.me = r.me; gwSave(); gwLoginDone();
+}
+var _gwLoginResolve = null;
+function gwLoginDone() {
+  var el = document.getElementById('gw-login'); if (el) el.classList.remove('open');
+  if (_gwLoginResolve) { var f = _gwLoginResolve; _gwLoginResolve = null; f(true); }
+}
+function gwEnsureLogin() {                 // resolves once there is a session
+  if (GW.token || gwLoadSaved()) return Promise.resolve(true);
+  return new Promise(function(resolve) { _gwLoginResolve = resolve; gwShowLogin(); });
+}
+// ---- role → what the page shows ----
+function gwApplyRole() {
+  var role = gwRole();
+  document.body.classList.remove('role-rep', 'role-hr', 'role-leader', 'role-owner');
+  document.body.classList.add('role-' + role);
+  var canEdit = (role === 'owner' || role === 'hr');
+  sheetsAuthToken = canEdit ? 'gateway' : null;
+  document.querySelectorAll('.tab').forEach(function(t) {
+    var m = /switchTab\('([^']+)'/.exec(t.getAttribute('onclick') || '');
+    if (m) t.classList.toggle('gw-hide', !gwTabAllowed(m[1]));
+  });
+  var items = GW_MOB_ITEMS[role] || [];
+  document.querySelectorAll('.xii-mob-tab[data-tab]').forEach(function(t) { t.classList.toggle('gw-hide', items.indexOf(t.getAttribute('data-tab')) < 0); });
+  var btn = document.getElementById('gis-signin-btn');             // desktop: Enable Edits becomes Sign out
+  if (btn) {
+    btn.textContent = '⏻ Sign out' + (GW.me && GW.me.name ? ' · ' + GW.me.name.split(' ')[0] : '');
+    btn.setAttribute('onclick', 'gwLogout()'); btn.onclick = gwLogout;
+    btn.style.color = 'var(--cyan-light)'; btn.style.borderColor = 'var(--border)';
+  }
+  // land on the right first page
+  var first = document.querySelector('.tab:not(.gw-hide)');
+  if (role === 'rep') { var h = document.querySelector('.tab-home'); if (h) switchTab('home', h); }
+  else if (role === 'hr') { var o = document.querySelector('.tab[onclick*="onboard-employee"]'); if (o) switchTab('onboard-employee', o); }
+}
+function gwWriteResult(r) {
+  if (r && r.ok) return true;
+  showSyncBanner('Save failed: ' + ((r && r.error) || 'error'), true);
+  return false;
+}
+
 var _loadN = 0, LOAD_TOTAL = 23;   // sheet requests started so far / expected in a normal load
 function sheetsUrl(tab) {
-  _loadN++; hmLoadTick();
+  _loadN++; if (!GW_ON) hmLoadTick();
+  if (GW_ON) return 'gw:' + tab;
   return SHEETS_BASE + '/' + SHEETS_ID + '/values/' + encodeURIComponent(tab)
     + '?valueRenderOption=UNFORMATTED_VALUE&key=' + SHEETS_API_KEY;
 }
 
 function fetchWithTimeout(url, ms) {
+  if (GW_ON && typeof url === 'string' && url.indexOf('gw:') === 0) return gwTabResponse(url.slice(3));
   ms = ms || 8000;
   return Promise.race([
     fetch(url),
@@ -9351,6 +9562,7 @@ function fetchWithTimeout(url, ms) {
 }
 
 function sleep(ms) {
+  if (GW_ON) ms = 0;
   return new Promise(function(resolve) { setTimeout(resolve, ms); });
 }
 
@@ -9502,6 +9714,7 @@ function showSyncBanner(msg, isError) {
     banner.addEventListener('click', function() { banner.style.opacity = '0'; });
     document.body.appendChild(banner);
   }
+  if (GW_ON && /Enable Edits|enable edits/.test(msg)) msg = 'Your access is view-only.';
   banner.textContent = msg;
   banner.style.background = isError ? 'rgba(180,30,30,0.96)' : 'rgba(29,158,117,0.92)';
   banner.style.color = '#fff';
@@ -9520,11 +9733,12 @@ async function fetchSheetsData(opts) {
   // opts.skipOnboarding = true  — skip Onboarding re-fetch to preserve _sheetRow
   //                               values needed for checkbox/status write-back.
   opts = opts || {};
+  if (GW_ON) GW.promise = null;          // always ask the gateway for fresh data on each full sync
   showSyncBanner('Syncing live data...');
   var errors = [];
 
   try {
-    var rRes  = await fetch(sheetsUrl('Roster'));
+    var rRes  = await fetchWithTimeout(sheetsUrl('Roster'));
     if (!rRes.ok) throw new Error('HTTP ' + rRes.status);
     var rJson = await rRes.json();
     var rValues = rJson.values || [];
@@ -9546,7 +9760,7 @@ async function fetchSheetsData(opts) {
   } catch(e) { errors.push('Roster: ' + e.message); }
 
   try {
-    var sRes  = await fetch(sheetsUrl('Squad Structure'));
+    var sRes  = await fetchWithTimeout(sheetsUrl('Squad Structure'));
     if (!sRes.ok) throw new Error('HTTP ' + sRes.status);
     var sJson = await sRes.json();
     var squads = sheetsRowsToObjects(sJson.values || []).map(squadRowToEntry).filter(Boolean);
@@ -9574,7 +9788,7 @@ async function fetchSheetsData(opts) {
   // checkbox/status write-back operations.
   if (!opts.skipOnboarding) {
     try {
-      var oRes  = await fetch(sheetsUrl('Onboarding'));
+      var oRes  = await fetchWithTimeout(sheetsUrl('Onboarding'));
       if (!oRes.ok) throw new Error('HTTP ' + oRes.status);
       var oJson = await oRes.json();
       var obRows = sheetsRowsToObjects(oJson.values || [])
@@ -10036,7 +10250,9 @@ async function fetchSheetsData(opts) {
 }
 
 (async function initDashboard() {
+  if (GW_ON) { await gwEnsureLogin(); }
   await fetchSheetsData();
+  if (GW_ON) { gwApplyRole(); }
   // Default both date inputs to today
   var _today = new Date().toISOString().slice(0, 10);
   document.getElementById('wtd-date-input').value = _today;
@@ -10471,6 +10687,13 @@ document.addEventListener('keydown', function(e) {
       <div class="form-group">
         <label>Referral</label>
         <input id="ob-im-referral" placeholder="Referred by">
+      </div>
+      <div class="form-group full">
+        <label>Address <span style="color:var(--text-muted);font-size:10px;font-weight:400;letter-spacing:0;text-transform:none;">— from ConveYour</span></label>
+        <div style="display:flex;gap:8px;">
+          <input id="ob-im-address" placeholder="Street, City, State ZIP" style="flex:1;min-width:0;">
+          <button type="button" class="btn btn-outline" id="ob-im-addr-copy" style="padding:4px 14px;font-size:11px;white-space:nowrap;" onclick="ob_copyAddress()">Copy</button>
+        </div>
       </div>
       <div class="form-group full">
         <label>Notes</label>
@@ -11627,6 +11850,7 @@ async function sheetsArchiveToTerminated(emp) {
   return await sheetsAppendRow('Terminated', row);
 }
 async function sendDeleteNotification(emp) {
+  if (GW_ON) return;   // the gateway emails the owner when a row is deleted
   if (!sheetsAuthToken) return; // silently skip if not signed in
 
   // Detect whether this is an onboarding or roster employee
@@ -11728,6 +11952,11 @@ async function sendDeleteNotification(emp) {
 // ── SHEETS: delete a row by sheet row number ──────────────────────────────────
 async function sheetsDeleteRow(sheetRow) {
   if (!sheetsAuthToken) return;
+  if (GW_ON) {
+    var okd = gwWriteResult(await gwCall({ action: 'delete_row', token: GW.token, tab: 'Onboarding', row: sheetRow }));
+    if (okd) ob_employees.forEach(function(e) { if (e._sheetRow && e._sheetRow > sheetRow) e._sheetRow--; });
+    return okd;
+  }
   // batchUpdate deleteRange requires the sheetId for Onboarding tab
   const ONBOARDING_SHEET_ID = 1523967309;
   var url = 'https://sheets.googleapis.com/v4/spreadsheets/' + SHEETS_ID + ':batchUpdate';
@@ -11778,6 +12007,11 @@ var currentUserEmail = '';
 // ── SHEETS: delete a row from the Roster tab (gid=0) ─────────────────────────
 async function sheetsDeleteRosterRow(sheetRow) {
   if (!sheetsAuthToken) return;
+  if (GW_ON) {
+    var okr = gwWriteResult(await gwCall({ action: 'delete_row', token: GW.token, tab: 'Roster', row: sheetRow }));
+    if (okr) { ROSTER_EMPLOYEES.forEach(function(e) { if (e._sheetRow && e._sheetRow > sheetRow) e._sheetRow--; }); showSyncBanner('✓ Employee moved to Terminated log'); }
+    return okr;
+  }
   const ROSTER_SHEET_ID = 0;
   var url = 'https://sheets.googleapis.com/v4/spreadsheets/' + SHEETS_ID + ':batchUpdate';
   try {
@@ -11935,7 +12169,7 @@ window.addEventListener('load', function() { setTimeout(initGIS, 500); });
 // ── AUTH UI ───────────────────────────────────────────────────────────────────
 function updateAuthUI(signedIn) {
   var btn = document.getElementById('gis-signin-btn');
-  if (!btn) return;
+  if (!btn || GW_ON) return;
   if (signedIn) {
     btn.textContent = '● Sheets Live';
     btn.style.color = '#2DC48E';
@@ -11979,6 +12213,11 @@ function flushWriteQueue() {
 function obNorm(s)  { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
 function obPhone(s) { return String(s || '').replace(/\D/g, '').slice(-10); }
 async function obReadRange(range) {
+  if (GW_ON) {
+    var gr = await gwCall({ action: 'read', token: GW.token, range: range });
+    if (!gr.ok) throw new Error('read ' + (gr.error || ''));
+    return gr.values || [];
+  }
   var url = 'https://sheets.googleapis.com/v4/spreadsheets/' + SHEETS_ID
           + '/values/' + encodeURIComponent(range);
   var res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + sheetsAuthToken } });
@@ -12133,6 +12372,10 @@ async function rosterWriteField(emp, field, value) {
 
 // ── CORE WRITE: single-cell update ───────────────────────────────────────────
 async function sheetsWriteCell(tab, row, col, value) {
+  if (GW_ON) {
+    if (!sheetsAuthToken) { showSyncBanner('Your access is view-only.', true); return false; }
+    return gwWriteResult(await gwCall({ action: 'write', token: GW.token, tab: tab, row: row, col: col, value: value }));
+  }
   if (!sheetsAuthToken) {
     showSyncBanner('Sign in to enable edits  →  click "Enable Edits"', true);
     return false;
@@ -12172,6 +12415,10 @@ async function sheetsWriteCell(tab, row, col, value) {
 
 // ── CORE WRITE: append a new row ─────────────────────────────────────────────
 async function sheetsAppendRow(tab, values) {
+  if (GW_ON) {
+    if (!sheetsAuthToken) { showSyncBanner('Your access is view-only.', true); return false; }
+    return gwWriteResult(await gwCall({ action: 'append', token: GW.token, tab: tab, values: values }));
+  }
   if (!sheetsAuthToken) {
     showSyncBanner('Sign in to enable edits  →  click "Enable Edits"', true);
     return false;
@@ -12267,7 +12514,7 @@ window.addEventListener('DOMContentLoaded', function() {
   // who signed in within the last 55 minutes.
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem('xii_auth') || 'null'); } catch(e) {}
-  if (saved && saved.email && saved.token && saved.level === 'edit' && saved.expires > Date.now()) {
+  if (!GW_ON && saved && saved.email && saved.token && saved.level === 'edit' && saved.expires > Date.now()) {
     currentUserEmail = saved.email;
     sheetsAuthToken  = saved.token;
     updateAuthUI(true);
@@ -12417,6 +12664,7 @@ function xiiReportBug() {
 
 // ── GMAIL — NEW HIRE NOTIFICATION ────────────────────────────────────────────
 async function ob_gmailNewHire(emp) {
+  if (GW_ON) return;   // retired
   const name      = ob_cap(emp.name)    || '—';
   const mobile    = emp.mobile          || '—';
   const email     = emp.email || emp.homeEmail || '—';

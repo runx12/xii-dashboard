@@ -1,58 +1,74 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// CONSUL_CONFIG — XII / Orange County
+// CONSUL_CONFIG — Original Region / Riverside
 //
-// This file is the office-specific configuration for the XII branch.
-// Rename this file to consul-config.js and place it alongside index.html
-// in the XII GitHub branch. Never edit index.html for office-specific values.
+// Office-specific configuration for the Riverside office, branded with the
+// Original Region identity (neon blue, Original mark).
+// Place this file alongside index.html as consul-config.js.
+// Never edit index.html for office-specific values.
 //
 // To deploy to a new office: copy this file, update all fields marked ← UPDATE,
 // and place the renamed consul-config.js in that office's branch.
 // ══════════════════════════════════════════════════════════════════════════════
 
 const CONSUL_CONFIG = {
-  brand:            'TWELVE',
-  primary_label:    'Orange County',
-  tagline:          'XII — BUILDING CULTURE FORWARD',
+  brand:            'ORIGINAL',                                   // ← UPDATE
+  primary_label:    'Riverside',                                  // ← UPDATE
+  tagline:          'ORIGINAL APPROACH, UNMATCHED RESULTS',       // ← UPDATE (footer reads: ■ tagline ■)
 
-  sheets_id:        '1Awy-KgfNtf8IBAZf-nY8pmv26n0juNk28IRTfN0usn4',
-  oauth_client_id:  '824495442632-o4v639jl9rcsj7dq2fgvfcr6joj98s2c.apps.googleusercontent.com',
+  sheets_id:        '1Awy-KgfNtf8IBAZf-nY8pmv26n0juNk28IRTfN0usn4',      // ← UPDATE
+  gateway_url:      'https://script.google.com/macros/s/AKfycbz6McnAqzA5jkACp_9KuFnJaUOSRUdvEqNyq8rYcu5dKbVv62KuCzlNHQie7mxU3ElhOA/exec',                                  // ← UPDATE after deploying the Consul Gateway (Apps Script web app /exec URL). Blank = read the Sheet directly (old behavior).
+  oauth_client_id:  '824495442632-o4v639jl9rcsj7dq2fgvfcr6joj98s2c.apps.googleusercontent.com', // ← UPDATE
 
-  admin_email:          'adam.howle@sunrun.com',
-  admin_phone:          '5625371559',
-  office_admin_email:   'adam.howle@sunrun.com',
-  office_admin_phone:   '5625371559',
+  admin_email:          'adam.howle@sunrun.com',       // ← UPDATE
+  admin_phone:          '5625371559',                  // ← UPDATE
+  office_admin_email:   'adam.howle@sunrun.com',       // ← UPDATE
+  office_admin_phone:   '5625371559',                  // ← UPDATE
 
   admin_display_name:   'Adam Howle',          // Used in onboarding SMS sign-off
   hr_sms_number:        '(562) 561-2688',       // HR text number for I-9/BG help
 
-  offices:          ['Orange County', 'Newport Beach'],
-  compare_offices:  ['Riverside'],
+  offices:          ['Riverside'],                        // ← UPDATE
+  compare_offices:  ['Orange County'],                    // ← UPDATE
 
   office_colors: {
-    'Orange County': '#F2CF9C',
-    'Newport Beach': '#AADDDD',
-    'Riverside':     '#FF6200',
+    'Riverside':      '#1F51FF',                          // ← UPDATE (Original neon blue)
+    'Orange County':  '#F2CF9C',
+    'Newport Beach':  '#AADDDD',
   },
 
+  // Fallback only. The app reads the address and meeting times from the Info tab in the Google Sheet
+  // ("Your office" rows: Office address, Meeting times) and uses these values only if that tab is unavailable.
   office_meeting_info: {
-    'Orange County': { days: 'Monday and Thursday', time: '11:30', address: '8 Whatney, Irvine, CA 92618' },
-    'Newport Beach': { days: '', time: '', address: '' },  // ← UPDATE
+    'Riverside': { days: 'Tuesday and Thursday', time: '11:00', address: '6250 Sycamore Canyon Blvd, Suite 200, Riverside, CA 92507' },
   },
 
   // Google Calendar embed URL for the Calendar tab
-  calendar_src: 'https://calendar.google.com/calendar/embed?height=600&wkst=1&ctz=America%2FLos_Angeles&showPrint=0&src=Y19hYTdhNGFiZTBhZmM5NjY3OGYyOWI0MGQxYzE4YWI4ZWZiMmQxNGU1M2UxNTc3ZDlmMTQxMTMyNjQwMTNhYzE4QGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20&src=Y18yMjM2NGFhMzkyOGU0ZmZiZDNlM2U5MTBjNjk3M2E0NmFlZDk5OWJjZjk5NDYzYjk0ZTA2MjA2Y2Y1YWFhNjBjQGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20&color=%23d50000&color=%23f4511e',
+  calendar_src: 'https://calendar.google.com/calendar/embed?height=600&wkst=1&ctz=America%2FLos_Angeles&showPrint=0&src=Y19hYTdhNGFiZTBhZmM5NjY3OGYyOWI0MGQxYzE4YWI4ZWZiMmQxNGU1M2UxNTc3ZDlmMTQxMTMyNjQwMTNhYzE4QGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20&src=Y19iOGJmZGE3OWUyOWU1ZDRlOWQzN2VkZjgzMzg1NGQ5NjhiMzBmNDM3NzFiYTBkNDlkMGM2ZWVlOTQ1YTU3MGQ0QGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20&color=%23d50000&color=%23f09300',
 
-  // Skin accent colors — pure black background, standard cyan brand
+  // ── Brand mark + wordmark ─────────────────────────────────────────────────
+  // The Original mark (two versions so it reads on both dark and light pages)
+  // next to the ORIGINAL wordmark.
+  logo_svg: '<style>.og-l{display:none}body.light-mode .og-d{display:none}body.light-mode .og-l{display:inline-block}</style>'
+    + '<span style="display:inline-flex;align-items:center;gap:12px;line-height:1">'
+    + '<img class="og-d" alt="" height="40" style="height:40px;width:auto" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEcAAAB4CAYAAACgnO9nAAAOtElEQVR42u1da3Bc51l+3vf7zuqWyI6NwYWhoXYqO1USbGwCTe2xElxInWSYdiIBwx/KpGGGKcVMhj8t091lhnagN2AoTJlS+gMIs0sTyjS0uQzNMCWTOr7ESdeWLVlSrLt2pb1qJe2e8778OOdIa1uR5ci2bO2emTO6rHa159nnvXzv+d7nJSwdlEgkGABSqRR1dnYq6ugIr7mnp0cA1NW1v6eDwm9Utel73/vukenpma2RSMSqqjLzZQh6gNz+Fy0AiKyGP6mSAnAikUjmySef/C8iWghNyfT09Hgvv/zfv9/c1PZPd7a3g0AA0TJIbgy2KS69NlUFESGbzUJV//Thhx/+cjQatTaVShEAzMzkt+35xZ3asauj4rpimbluzEdEYC17fX39trf37PvD39ulP2G4nkeuK6ZcLpt6A6e1tVWr1SqLSAkAurq6asEBiAjMvHjWlfMlJt/PwgDAq6++ivpCYCU/pEAkEiFma5ZsqXGAiNTzqpzL5eY3bdr0HwAQi8WEG4xROI4jpVKRstnMDw4ePPh6NBplImqAE2TDdKH/fKW99Y6vBKxpmJWqwlpHioU8pzPp5z588OCPQtY0fA4AZqLBwQtzd9zR/lUA1NnZScvkOe8d/VvY0V6FNdYrFgsmM5159mMfe+wNVWUi8q4LOEQEa+0tuYoVERYRWulzJSLq7zs/3+o0fb12nblmcIgI1WoVhUKeI5FIwCBaZ5z8/6+qYGa0tLTC87wrGBRGqNnZkpnKpJ974vEnTtb6mjWBo6owxujc3Cy99NKLJ1tb2wZEpBlABYBdic434YgAkvM82fPrH/2N3S2tbep5HtW+JyLShYUFfuP4scKujl1/EUaoeDy+duYQEURE7rpri/nVX37w7zruvfefmRkicgs4WP99vPj97/+tAruZWTzPM7XrqObmZhkc6DcLCws/6OjoOLMca9YUrQKAMJPPb41Go/zUU085weut67l3714HALuubOZlGMzMOj8/T/195+fu69z1BQAU5jXXDRxVHyBjaCEej8s3Dh+WoI60rueOHTv870mry9VtIpGITIyPslutfHvHjl2no9EoLcea65LnLL5w961a47x0DTU/P89ne89md33og1++nDXRaJSvKzi3UzYciTiSTk+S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">'
+    + '<img class="og-l" alt="" height="40" style="height:40px;width:auto" src="data:image/png;base64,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">'
+    + '<span style="font-family:Helvetica Neue,Helvetica,Arial,sans-serif;font-weight:800;font-size:22px;letter-spacing:5px;text-transform:uppercase;color:var(--off-white)">Original</span>'
+    + '</span>',
+
+  // ── Skin accent colors ────────────────────────────────────────────────────
+  // Original neon blue (#1F51FF). on_accent is the text color used on top of
+  // an accent-colored button or pill.
   accent: {
-    cyan_light:        '#AADDDD',
-    cyan_dark:         '#5A9EA0',
-    near_black:        '#000000',
-    border:            'rgba(170,221,221,0.2)',
-    row_hover:         'rgba(170,221,221,0.08)',
-    light_cyan_light:  '#AADDDD',
-    light_cyan_dark:   '#1D5557',
-    light_near_black:  '#F0EDE8',
-    light_border:      'rgba(45,102,104,0.22)',
-    light_row_hover:   'rgba(45,102,104,0.06)',
+    // ── Dark mode ───────────────────────────────────────────────────────────
+    cyan_light:        '#1F51FF',   // primary accent
+    cyan_dark:         '#7B95FF',   // labels / column headers (lighter so small text stays readable on black)
+    on_accent:         '#FFFFFF',
+    border:            'rgba(123,149,255,0.22)',
+    row_hover:         'rgba(123,149,255,0.08)',
+
+    // ── Light mode ──────────────────────────────────────────────────────────
+    light_cyan_light:  '#1F51FF',
+    light_cyan_dark:   '#1A3FCC',
+    light_on_accent:   '#FFFFFF',
   },
 };
