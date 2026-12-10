@@ -2198,8 +2198,8 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
   <div class="tab" onclick="switchTab('pace',this)">Pace</div>
   <div class="tab" onclick="switchTab('countdown',this)">Countdown</div>
   <div class="tab" onclick="switchTab('calendar',this)">Calendar</div>
-  <div class="tab" onclick="switchTab('rankings',this)">Rankings</div>
-  <div class="tab" onclick="switchTab('status-incentive',this)">Chasers</div>
+  <div class="tab" onclick="switchTab('rankings',this)">Status</div>
+  <div class="tab" onclick="switchTab('status-incentive',this)">Rookies</div>
   <div class="tab" onclick="switchTab('roster',this)">Roster</div>
   <div class="tab" onclick="switchTab('onboard-employee',this)">Onboard</div>
   <div class="tab" onclick="switchTab('combine',this)">Combine</div>
@@ -2426,7 +2426,7 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
 <div class="tab-panel" id="panel-status-incentive">
   <div class="stats-bar" id="si-stats-bar"></div>
   <div class="filter-bar">
-    <button class="view-btn active" id="chasers-view-si" onclick="chasersSetView('si',this)">Status Chasers</button>
+    <button class="view-btn active" id="chasers-view-si" onclick="chasersSetView('si',this)">Rookies</button>
     <button class="view-btn" id="chasers-view-gc" onclick="chasersSetView('gc',this)">Game Changers</button>
     <div class="filter-sep"></div>
     <span class="filter-label">Office —</span>
@@ -2439,6 +2439,11 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
     </div>
   </div>
   <div class="table-wrap">
+    <div id="si-goal-banner" style="margin:14px 36px 4px;padding:14px 18px;border:1px solid var(--border);border-left:4px solid #2DC48E;border-radius:8px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <div style="font-family:Helvetica Neue,Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#2DC48E">Rookie goal</div>
+      <div style="font-size:18px;font-weight:700;color:var(--off-white)">Get 3 IC points this quarter to earn Level 1</div>
+      <div style="font-size:13px;color:var(--text-muted)">Reps listed here have not earned a status yet. A green + means they have reached 3 IC.</div>
+    </div>
     <table id="si-main-table">
       <thead><tr>
         <th onclick="sortBy('Name')">Name <span class="sa">↕</span></th>
@@ -2450,7 +2455,7 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
       </tr></thead>
       <tbody id="si-table-body"></tbody>
     </table>
-    <div class="empty-state" id="si-empty-state" style="display:block">Loading Status Chasers data…</div>
+    <div class="empty-state" id="si-empty-state" style="display:block">Loading Rookies data…</div>
   </div>
   <!-- Game Changers sub-panel — shown when view toggle = Game Changers -->
   <div id="chasers-gc-panel" style="display:none">
@@ -2763,7 +2768,7 @@ function applyBranding() {
     }
   }
 
-  // ── Status-Incentive (Chasers) filter bar ────────────────────────────────
+  // ── Status-Incentive (Rookies) filter bar ────────────────────────────────
   const siBar = document.getElementById('si-office-filter-bar');
   if (siBar) {
     const _sOff = _filterOffices();
@@ -6406,6 +6411,7 @@ document.addEventListener('keydown', function(e) {
 // ── REP JOURNEY (search a rep → onboarding, training, combine and draft on one timeline) ──
 // Sources: Onboarding (ob_employees), Lessons + Training Progress tabs, In Combine (COMBINE2_EMPLOYEES), Roster (leader/squad fallback).
 // Phone numbers are used for searching only and are never written to the page.
+var STARS_MAP = {};       // Recruiting Stars, straight from the Stars tab: id → {rec_points, rec_stars}
 var JR_LESSONS = [];      // [{section, order, title, ready, id}]   from tab "Lessons" (content column is not kept)
 var JR_TP = [];           // [{ts, mobile, id, event, item, value}]   from tab "Training Progress"
 var JR_REPS = [];         // merged rep records, rebuilt by jrBuild()
@@ -6705,8 +6711,11 @@ function hmColor(actual, goal, mode) {            // green 100%+, blue 70-99%, r
 }
 function hmVals(e, mode) {
   if (!e) return { CS: 0, SRA: 0, CAP: 0, IC: 0 };
-  return mode === 'qtd' ? { CS: e.qtd_cs || 0, SRA: e.qtr_sra || 0, CAP: e.qtr_cap || 0, IC: e.qtr_ic || 0 }
-                        : { CS: e.wtd_cs || 0, SRA: e.wtd_sra || 0, CAP: e.wtd_cap || 0, IC: e.wtd_ic || 0 };
+  if (mode === 'qtd') {                                          // Totals tab only (QTD_MAP is overwritten from Totals); never the copies on weekly rows
+    var q = QTD_MAP[e.id] || {};
+    return { CS: q.qtd_cs || 0, SRA: q.qtd_sra || 0, CAP: q.qtd_cap || 0, IC: q.qtd_ic || 0 };
+  }
+  return { CS: e.wtd_cs || 0, SRA: e.wtd_sra || 0, CAP: e.wtd_cap || 0, IC: e.wtd_ic || 0 };
 }
 function hmSum(list, mode) {
   var t = { CS: 0, SRA: 0, CAP: 0, IC: 0 };
@@ -6739,7 +6748,10 @@ function hmRegion(mode) {
   });
   return { act: act, goal: goal };
 }
-function hmRegionLabel() { return ((typeof CONSUL_CONFIG !== 'undefined' && CONSUL_CONFIG.region_label) || 'Originals Region'); }
+function hmRegionLabel() {   // config region_label, else "<Brand> Region" (e.g. Original Region)
+  var c = (typeof CONSUL_CONFIG !== 'undefined') ? CONSUL_CONFIG : {};
+  return c.region_label || (hmTitleCase(c.brand || 'Original') + ' Region');
+}
 
 // ── Sign-in ──
 function hmFind(q) {
@@ -6792,14 +6804,14 @@ function hmBar(label, actual, goal, mode, big) {
 }
 function hmHeader(title, sub, act, goal, mode) {
   return '<div class="hm-card"><div class="hm-card-t">' + jrEsc(title) + '</div>' + (sub ? '<div class="hm-card-s">' + jrEsc(sub) + '</div>' : '')
-    + hmBar('SRA', act.SRA, goal.SRA, mode, true) + hmBar('IC', act.IC, goal.IC, mode, true)
-    + '<div class="hm-mini"><span>CS <b>' + hmFmt(act.CS) + '</b></span><span>CAP <b>' + hmFmt(act.CAP) + '</b></span></div></div>';
+    + hmBar('CS', act.CS, goal.CS || 0, mode) + hmBar('SRA', act.SRA, goal.SRA, mode, true)      // stage order: CS, SRA, CAP, IC
+    + hmBar('CAP', act.CAP, goal.CAP || 0, mode, true) + hmBar('IC', act.IC, goal.IC, mode, true) + '</div>';
 }
 function hmRow(name, sub, act, goal, mode, onclick) {
-  var sc = hmColor(act.SRA, goal.SRA, mode), ic = hmColor(act.IC, goal.IC, mode);
+  var sc = hmColor(act.SRA, goal.SRA, mode), cc = hmColor(act.CAP, goal.CAP || 0, mode), ic = hmColor(act.IC, goal.IC, mode);
   return '<button type="button" class="hm-row"' + (onclick ? ' onclick="' + onclick + '"' : ' disabled') + '><span class="hm-row-main"><span class="hm-row-n">' + jrEsc(name) + '</span>'
     + (sub ? '<span class="hm-row-s">' + jrEsc(sub) + '</span>' : '') + '</span>'
-    + '<span class="hm-row-v"><span class="' + sc + '"><em>SRA</em>' + hmFmt(act.SRA) + '</span><span class="' + ic + '"><em>IC</em>' + hmFmt(act.IC) + '</span><span class="n"><em>CAP</em>' + hmFmt(act.CAP) + '</span></span>'
+    + '<span class="hm-row-v"><span class="' + sc + '"><em>SRA</em>' + hmFmt(act.SRA) + '</span><span class="' + cc + '"><em>CAP</em>' + hmFmt(act.CAP) + '</span><span class="' + ic + '"><em>IC</em>' + hmFmt(act.IC) + '</span></span>'
     + (onclick ? '<span class="hm-chev">\u203A</span>' : '') + '</button>';
 }
 function hmSection(t) { return '<div class="hm-sec">' + t + '</div>'; }
@@ -6811,20 +6823,22 @@ function hmTitleCase(t) { return String(t || '').toLowerCase().replace(/\b\w/g, 
 function hmStatusCard(id, ent) {
   var rk = null; for (var i = 0; i < rankingsData.length; i++) if (String(rankingsData[i].id) === String(id)) { rk = rankingsData[i]; break; }
   var h = '';
-  if (rk) {
-    var cur = String(rk.currentRank || 'NO STATUS').toUpperCase(), nextKey = RANK_NEXT[cur], th = nextKey ? RANK_THRESHOLDS[nextKey] : null;
+  var q = QTD_MAP[id] || ent || {};
+  {
+    // Status is earned on IC alone. Progress uses the Totals-tab IC only (no Export-tab points).
+    var cur = String((rk && rk.currentRank) || 'NO STATUS').toUpperCase(), nextKey = RANK_NEXT[cur], th = nextKey ? RANK_THRESHOLDS[nextKey] : null;
     h += hmSection('Status') + '<div class="hm-card"><div class="hm-card-t">' + jrEsc(hmTitleCase(cur)) + '</div>';
     if (!th) h += '<div class="hm-card-s">Top status reached</div>';
     else {
       h += '<div class="hm-card-s">Progress to ' + jrEsc(hmTitleCase(nextKey)) + '</div>';
       var bar = function(l, v, goal) { v = +v || 0; var pct = goal > 0 ? Math.min(100, Math.round(v / goal * 100)) : 100;
         return '<div class="hm-m"><div class="hm-m-top"><span class="hm-m-l">' + l + '</span><span class="hm-m-v' + (v >= goal ? ' g' : '') + '">' + hmFmt(v) + '<small> / ' + goal + '</small></span></div><div class="hm-bar"><i class="' + (v >= goal ? 'g' : '') + '" style="width:' + pct + '%"></i></div></div>'; };
-      h += bar('SRA POINTS', rk.sraPoints, th.sra) + bar('IC (QUARTER)', rk.qInstalls, th.ic);
+      h += bar('IC THIS QUARTER', q.qtr_ic || 0, th.ic);
     }
     h += '</div>';
   }
-  var q = QTD_MAP[id] || ent || {};
-  if (q.rec_stars || q.rec_points != null) h += hmSection('Recruiting Stars') + '<div class="hm-card hm-stars">' + starRating(q.rec_stars, q.rec_points) + '</div>';
+  var stars = STARS_MAP[String(id)] || {};   // Stars tab only
+  if (stars.rec_stars || stars.rec_points != null) h += hmSection('Recruiting Stars') + '<div class="hm-card hm-stars">' + starRating(stars.rec_stars, stars.rec_points) + '</div>';
   return h;
 }
 function hmBodyFor(st, me) {
@@ -6846,8 +6860,7 @@ function hmBodyFor(st, me) {
     var e = WTD_MAP[st.rep], ro = hmRoster(st.rep) || {};
     if (!e) return '<div class="hm-empty">No numbers found for this rep yet.</div>';
     var v = hmVals(e, mode), g = repSraGoal(e, mode);
-    return hmHeader(e.name, [ro.squad, shortOffice(ro.office)].filter(Boolean).join(' \u00B7 '), v, { SRA: g, IC: 0 }, mode)
-      + '<div class="hm-grid">' + hmBar('CS', v.CS, 0, mode) + hmBar('CAP', v.CAP, 0, mode) + '</div>';
+    return hmHeader(e.name, [ro.squad, shortOffice(ro.office)].filter(Boolean).join(' \u00B7 '), v, { SRA: g, IC: 0 }, mode);
   }
   if (st.level === 'you') {
     if (!myEnt) return '<div class="hm-empty">We don\u2019t have numbers for you yet this ' + (mode === 'wtd' ? 'week' : 'quarter') + '.</div>';
@@ -6878,7 +6891,7 @@ function hmBodyFor(st, me) {
     var of = st.key || office;
     if (!of) return '<div class="hm-empty">No office found for you yet.</div>';
     var og = hmOfficeGoals(of, mode), oa = hmOfficeActual(of, mode);
-    h += hmHeader(of, 'Office', oa, { SRA: og.SRA || 0, IC: og.IC || 0 }, mode);
+    h += hmHeader(of, 'Office', oa, { CS: og.CS || 0, SRA: og.SRA || 0, CAP: og.CAP || 0, IC: og.IC || 0 }, mode);
     var sqs = {}; WTD_EMPLOYEES.forEach(function(e) { if (hmActive(e) && e.squad && shortOffice(e.office) === of) sqs[e.squad] = 1; });
     return h + hmSection('Squads') + Object.keys(sqs).sort().map(function(k) {
       return hmRow(k, '', hmSum(inSquad(k), mode), hmSquadGoals(k, mode), mode, "hmGo('squad','" + hmEsc1(k) + "')");
@@ -6886,10 +6899,10 @@ function hmBodyFor(st, me) {
   }
   if (st.level === 'region') {
     var rg = hmRegion(mode);
-    h += hmHeader(hmRegionLabel(), 'Region', rg.act, { SRA: rg.goal.SRA, IC: rg.goal.IC }, mode) + hmSection('Offices');
+    h += hmHeader(hmRegionLabel(), 'Region', rg.act, rg.goal, mode) + hmSection('Offices');
     return h + WH_OFFICES.map(function(o) {
       var og2 = hmOfficeGoals(o[0], mode);
-      return hmRow(o[0], '', hmOfficeActual(o[0], mode), { SRA: og2.SRA || 0, IC: og2.IC || 0 }, mode, "hmGo('office','" + hmEsc1(o[0]) + "')");
+      return hmRow(o[0], '', hmOfficeActual(o[0], mode), { SRA: og2.SRA || 0, CAP: og2.CAP || 0, IC: og2.IC || 0 }, mode, "hmGo('office','" + hmEsc1(o[0]) + "')");
     }).join('');
   }
   return '';
@@ -8498,7 +8511,7 @@ function buildSIFromRepPerf() {
   }
   if (!Object.keys(RANKINGS_MAP).length) {
     const emptyEl = document.getElementById('si-empty-state');
-    if (emptyEl) { emptyEl.textContent = 'Awaiting Rankings data from Sheets…'; emptyEl.style.display = 'block'; }
+    if (emptyEl) { emptyEl.textContent = 'Awaiting Status data from Sheets…'; emptyEl.style.display = 'block'; }
     return;
   }
 
@@ -8512,7 +8525,7 @@ function buildSIFromRepPerf() {
 
   if (!eligible.length) {
     const emptyEl = document.getElementById('si-empty-state');
-    if (emptyEl) { emptyEl.textContent = 'No Status Chasers found.'; emptyEl.style.display = 'block'; }
+    if (emptyEl) { emptyEl.textContent = 'No Rookies found.'; emptyEl.style.display = 'block'; }
     return;
   }
 
@@ -8613,8 +8626,8 @@ function renderTable() {
     tbody.innerHTML = '';
     const hasRankings = Object.keys(RANKINGS_MAP).length > 0;
     empty.textContent = hasRankings
-      ? 'All reps currently qualify for Status Chasers — see Rankings for QTD progress.'
-      : 'Awaiting Rankings data from Sheets…';
+      ? 'No Rookies on this list. Everyone here has already earned Level 1 — see the Status tab for progress.'
+      : 'Awaiting Status data from Sheets…';
     empty.style.display = 'block';
     const fc = document.getElementById('si-footer-count');
     if (fc) fc.textContent = '— 0 records';
@@ -8809,7 +8822,7 @@ function deleteRow(id) {
 }
 
 // ── GAME CHANGERS TAB ─────────────────────────────────────────────────────────
-// Fully namespaced with gc_ prefix — mirrors Status Chasers but pulls from
+// Fully namespaced with gc_ prefix — mirrors Rookies but pulls from
 // the dedicated "Game Changers" sheet tab.
 
 let gc_allData = [];
@@ -9195,19 +9208,11 @@ function rkProgressBar(r) {
   const nextKey = RANK_NEXT[cur];
   if (!nextKey) return '<span style="color:var(--text-muted);font-family:Helvetica Neue,Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:1px">MAX RANK</span>';
   const thresh = RANK_THRESHOLDS[nextKey];
-  const sraPct  = thresh.sra > 0 ? Math.min(100, Math.round((r.sraPoints  / thresh.sra)  * 100)) : 100;
   const icPct   = thresh.ic  > 0 ? Math.min(100, Math.round((r.qInstalls  / thresh.ic)   * 100)) : 100;
   const col     = RANK_COLOR[nextKey] || 'var(--cyan-light)';
   const nextLabel = nextKey === 'FRANCHISE' ? 'Franchise' : nextKey.charAt(0) + nextKey.slice(1).toLowerCase();
   return `<div style="display:flex;flex-direction:column;gap:8px;min-width:220px">
     <div style="font-family:Helvetica Neue,Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:2px;color:${col};text-transform:uppercase;margin-bottom:2px">→ ${nextLabel}</div>
-    <div style="display:flex;align-items:center;gap:9px">
-      <span style="font-family:Helvetica Neue,Helvetica,Arial,sans-serif;font-size:10px;color:var(--text-muted);width:24px">SRA</span>
-      <div style="flex:1;height:6px;background:rgba(255,255,255,0.08);border-radius:3px;position:relative">
-        <div style="position:absolute;left:0;top:0;height:6px;border-radius:3px;width:${sraPct}%;background:${col};transition:width .4s"></div>
-      </div>
-      <span style="font-family:Helvetica Neue,Helvetica,Arial,sans-serif;font-size:11px;color:${sraPct>=100?col:'var(--text-muted)'};width:44px;text-align:right">${r.sraPoints}/${thresh.sra}</span>
-    </div>
     <div style="display:flex;align-items:center;gap:9px">
       <span style="font-family:Helvetica Neue,Helvetica,Arial,sans-serif;font-size:10px;color:var(--text-muted);width:24px">IC</span>
       <div style="flex:1;height:6px;background:rgba(255,255,255,0.08);border-radius:3px;position:relative">
@@ -9225,7 +9230,7 @@ function renderRankings() {
   if (!tbody) return;
 
   if (!rankingsData.length) {
-    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state">Upload the Export CSV on the Data tab to load rankings</div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state">Upload the Export CSV on the Data tab to load status</div></td></tr>`;
     if (statsBar) statsBar.innerHTML = '';
     if (footer) footer.textContent = '■ No data loaded';
     return;
@@ -9255,15 +9260,15 @@ function renderRankings() {
       const ta = RK_TIER[(a.currentRank||'').toUpperCase()] ?? 0;
       const tb = RK_TIER[(b.currentRank||'').toUpperCase()] ?? 0;
       if (ta !== tb) return (tb - ta) * rkSortDir;
-      return (b.sraPoints||0) - (a.sraPoints||0);
+      return (b.qInstalls||0) - (a.qInstalls||0);
     }
     let va = a[rkSortCol] ?? '', vb = b[rkSortCol] ?? '';
     if (typeof va === 'string') va = va.toLowerCase();
     if (typeof vb === 'string') vb = vb.toLowerCase();
     if (va < vb) return -rkSortDir;
     if (va > vb) return  rkSortDir;
-    // tiebreaker: SRA points descending
-    return (b.sraPoints||0) - (a.sraPoints||0);
+    // tiebreaker: installs descending
+    return (b.qInstalls||0) - (a.qInstalls||0);
   });
 
   // Stats bar
@@ -9295,7 +9300,6 @@ function renderRankings() {
       <td>${rkPaceArrow(r.currentRank, r.rankPace)}</td>
       <td class="td-num ${r.llPoints > 0 ? 'pos' : 'nil'}">${r.llPoints || '—'}</td>
       <td class="td-num ${r.qInstalls > 0 ? 'pos' : 'nil'}">${r.qInstalls || '—'}</td>
-      <td class="td-num ${r.sraPoints > 0 ? 'pos' : 'nil'}">${r.sraPoints || '—'}</td>
       <td class="td-num ${r.careerIC > 0 ? 'pos' : 'nil'}">${r.careerIC || '—'}</td>
       <td>${rkTitleBadge(r.title)}</td>
       <td class="td-office-tag"><span class="office-dot" style="background:${OFFICE_COLORS[r.office]||'#5A9EA0'}"></span>${r.office}</td>
@@ -9308,18 +9312,16 @@ function renderRankings() {
 function renderRankingsMobile(data) {
   var list = document.getElementById('rankings-mobile-list');
   if (!list) return;
-  if (!data.length) { list.innerHTML = '<div style="padding:24px;color:var(--text-muted);text-align:center;font-size:13px">No rankings data</div>'; return; }
+  if (!data.length) { list.innerHTML = '<div style="padding:24px;color:var(--text-muted);text-align:center;font-size:13px">No status data</div>'; return; }
   var html = '';
   for (var i = 0; i < data.length; i++) {
     var r = data[i];
     var oc = OFFICE_COLORS[r.office] || '#888';
     var badge = r.currentRank ? rkRankBadge(r.currentRank) : '';
     var llp = r.llPoints != null ? Math.round(r.llPoints*10)/10 : '—';
-    var sra = r.sraPoints != null ? Math.round(r.sraPoints*10)/10 : '—';
     var qi  = r.qInstalls != null ? Math.round(r.qInstalls*10)/10 : '—';
-    var statCell = '<div style="display:grid;grid-template-columns:repeat(3,46px);gap:4px;flex-shrink:0;text-align:center">'
+    var statCell = '<div style="display:grid;grid-template-columns:repeat(2,46px);gap:4px;flex-shrink:0;text-align:center">'
       + '<div><div style="font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--cyan-dark)">LLP</div><div style="font-size:15px;font-weight:700;color:var(--off-white)">' + llp + '</div></div>'
-      + '<div><div style="font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--cyan-dark)">SRA</div><div style="font-size:15px;font-weight:700;color:var(--off-white)">' + sra + '</div></div>'
       + '<div><div style="font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--cyan-dark)">Q Inst</div><div style="font-size:15px;font-weight:700;color:var(--off-white)">' + qi + '</div></div>'
       + '</div>';
     html += '<div style="display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border2);gap:10px;cursor:pointer" onclick="openRepModal(' + r.id + ')">'
@@ -9795,6 +9797,7 @@ async function fetchSheetsData(opts) {
       var star = String(r['current star'] || '').trim();
       if (star) stMap[id].rec_stars = star;
     });
+    STARS_MAP = stMap;
     Object.keys(stMap).forEach(function(id) { var qtd = QTD_MAP[id]; if (qtd) { qtd.rec_points = stMap[id].rec_points; qtd.rec_stars = stMap[id].rec_stars; } });
   } catch(e) { errors.push('Stars: ' + e.message); }
 
@@ -10249,7 +10252,7 @@ function openRepModal(repId) {
 
     ${rkFull.llPoints != null ? `
     <div class="rm-section">
-      <div class="rm-section-title">Rankings</div>
+      <div class="rm-section-title">Status</div>
       <div class="rm-stat-grid">
         ${statBox('LLP',        rkFull.llPoints,  null)}
         ${statBox('Q Installs', rkFull.qInstalls, null)}
@@ -10748,7 +10751,6 @@ document.addEventListener('keydown', function(e) {
           <th onclick="rkSort('rankPace')">Rank Pace <span class="sa">↕</span></th>
           <th onclick="rkSort('llPoints')" class="td-num">Points <span class="sa">↕</span></th>
           <th onclick="rkSort('qInstalls')" class="td-num">Q Installs <span class="sa">↕</span></th>
-          <th onclick="rkSort('sraPoints')" class="td-num">SRA Pts <span class="sa">↕</span></th>
           <th onclick="rkSort('careerIC')" class="td-num">Career IC <span class="sa">↕</span></th>
           <th onclick="rkSort('title')">Title <span class="sa">↕</span></th>
           <th onclick="rkSort('office')">Office <span class="sa">↕</span></th>
