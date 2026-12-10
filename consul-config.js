@@ -8,7 +8,7 @@
 const CONSUL_CONFIG = {
   brand:            'TWELVE',
   primary_label:    'Orange County',
-  region_label:     'Twelve Region',                // shown on the Weekly Highlights graphics
+  region_label:     'Original Region',                // shown on the Weekly Highlights graphics
   tagline:          'XII — BUILDING CULTURE FORWARD',
 
   sheets_id:        '1Awy-KgfNtf8IBAZf-nY8pmv26n0juNk28IRTfN0usn4',
