@@ -2466,7 +2466,6 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
   <div class="stats-bar" id="si-stats-bar"></div>
   <div class="filter-bar">
     <button class="view-btn active" id="chasers-view-si" onclick="chasersSetView('si',this)">Rookies</button>
-    <button class="view-btn" id="chasers-view-gc" onclick="chasersSetView('gc',this)">Game Changers</button>
     <div class="filter-sep"></div>
     <span class="filter-label">Office —</span>
     <button class="filter-btn" id="si-btn-all" onclick="setFilter('all',this)">All</button>
@@ -9542,7 +9541,7 @@ function gwWriteResult(r) {
   return false;
 }
 
-var _loadN = 0, LOAD_TOTAL = 23;   // sheet requests started so far / expected in a normal load
+var _loadN = 0, LOAD_TOTAL = 22;   // sheet requests started so far / expected in a normal load
 function sheetsUrl(tab) {
   _loadN++; if (!GW_ON) hmLoadTick();
   if (GW_ON) return 'gw:' + tab;
@@ -10155,20 +10154,6 @@ async function fetchSheetsData(opts) {
       CLOSED_DEALS_MAP[id] = Math.min(6, Math.max(0, parseInt(r['count'] || r['closed deals'] || 0) || 0));
     });
   } catch(e) { /* tab may not exist yet — silently ignore */ }
-
-  // ── Game Changers ─────────────────────────────────────────────────────────────
-  try {
-    var gcRes = await fetchWithTimeout(sheetsUrl('Game Changers'));
-    if (!gcRes.ok) throw new Error('HTTP ' + gcRes.status);
-    var gcRows = sheetsRowsToObjects((await gcRes.json()).values || []).map(function(r) {
-      var id = String(r['employee id'] || r['rep id'] || r['id'] || '').trim();
-      if (!id) return null;
-      var sraGoal = parseFloat(r['sra goal']||'') || null;
-      var icGoal  = parseFloat(r['ic goal'] ||'') || null;
-      return { 'employee id': id, name: String(r['name']||''), office: shortOffice(String(r['office']||'')), qsra: r['qsra']||r['sra']||'', qic: r['qic']||r['ic']||'', sra_goal: sraGoal, ic_goal: icGoal };
-    }).filter(Boolean);
-    if (gcRows.length) { GC_EMPLOYEES.length = 0; gcRows.forEach(function(e){ GC_EMPLOYEES.push(e); }); }
-  } catch(e) { errors.push('Game Changers: ' + e.message); }
 
   purgeExcludedReps();
 
