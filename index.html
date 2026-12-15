@@ -2177,7 +2177,7 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
     <div id="gw-step2" style="display:none">
       <div class="gw-eyebrow">Check your email</div>
       <h1 class="gw-title">Enter your code</h1>
-      <p class="gw-sub">If you are on the roster with an email on file, we sent a 6-digit code. It can take a minute.</p>
+      <p class="gw-sub">If you are on the roster with an email on file, we sent a 6-digit code. It can take a minute.<br><strong>Can’t find it? Check your spam or junk folder.</strong></p>
       <input class="gw-in" id="gw-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code" onkeydown="if(event.key==='Enter')gwSubmit2()">
       <button class="gw-btn" id="gw-go2" onclick="gwSubmit2()">Sign in</button>
       <button class="gw-btn sec" onclick="gwBack()">Start over</button>
@@ -2485,9 +2485,9 @@ body.light-mode #panel-onboard-employee .dash-chip.active, body.light-mode /* Le
     <table id="si-main-table">
       <thead><tr>
         <th onclick="sortBy('Name')">Name <span class="sa">↕</span></th>
-        <th style="text-align:left;white-space:nowrap;cursor:default;color:var(--cyan-dark)">Progress <span style="opacity:.45;font-size:.75em;letter-spacing:1px">SRA /12 · IC /3</span></th>
+        <th id="si-progress-hdr" style="text-align:left;white-space:nowrap;cursor:default;color:var(--cyan-dark)">Progress <span style="opacity:.45;font-size:.75em;letter-spacing:1px">SRA /12 · IC /3</span></th>
         <th onclick="sortBy('QSRA')" style="text-align:center">QSRA <span class="sa">↕</span></th>
-        <th onclick="sortBy('QIC')" style="text-align:center">QIC <span class="sa">↕</span></th>
+        <th onclick="sortBy('QIC')" style="text-align:center"><span id="si-qic-hdr">QIC</span> <span class="sa">↕</span></th>
         <th onclick="sortBy('Office')">Office <span class="sa">↕</span></th>
         <th></th>
       </tr></thead>
@@ -3354,6 +3354,7 @@ function purgeExcludedReps() {
   [LW_MAP, REP_DETAIL_MAP, CLOSED_DEALS_MAP, RANKINGS_MAP].forEach(dropMap);
   buildPerfMaps();
 }
+let DATA_ASOF = null; // dt_week from the Rep Quarter Volume report (M/D/YYYY), when the QTD Points tab uses the new layout
 let COMBINE2_EMPLOYEES = []; // Populated from Google Sheets
 let NEW_HIRE_EMPLOYEES = []; // Populated from Google Sheets
 let QTD_ASSISTS_LIST   = []; // Populated from Google Sheets — QTD_Assists tab (one row per rep, pre-totaled)
@@ -4189,6 +4190,17 @@ function calcSelfGen() {
   return { selfGen: selfGen, total: total, pct: Math.round((1 - Math.min(assist, total) / total) * 100) };
 }
 
+// Self-gen IC: share of installs that were NOT assisted. Needs the new report (Ic Assist Volume Quarterly); null without it.
+function calcSelfGenIC() {
+  if (!QTD_EMPLOYEES.some(function(e) { return e.ic_assist_qtr != null; })) return null;
+  var officeSet = new Set(CONSUL_CONFIG.offices), total = 0, assist = 0;
+  CONSUL_CONFIG.offices.forEach(function(o) { var t = TOTALS_OFFICE[o]; if (t) total += t.ic || 0; });
+  QTD_EMPLOYEES.forEach(function(e) { if (officeSet.has(e.office)) assist += e.ic_assist_qtr || 0; });
+  if (!(total > 0)) return null;
+  assist = Math.min(assist, total);
+  return { selfGen: total - assist, total: total, pct: Math.round((1 - assist / total) * 100) };
+}
+
 function calcRepsHitStatus() {
   // Source: QTD_EMPLOYEES (QTD Points tab), filtered to CONSUL_CONFIG.offices.
   // Total = reps with counts_towards_club == 'Y' in the primary office(s).
@@ -4230,6 +4242,7 @@ function renderLeadershipPulse(qtdPace) {
   if (!el) return;
 
   var sg = calcSelfGen();
+  var sgIC = calcSelfGenIC();
   var rhs = calcRepsHitStatus();
   var ap = calcActiveProductive();
 
@@ -4273,6 +4286,7 @@ function renderLeadershipPulse(qtdPace) {
         (rhs.pct !== null ? rhs.pct + '%' : '—') +
       '</div>' +
       '<div class="pulse-sub">' + (rhs.hit !== null ? rhs.hit + ' / ' + rhs.total + ' reps · goal 50%' : 'awaiting data') + '</div>' +
+      (fmtAsOf() ? '<div class="pulse-sub">' + fmtAsOf() + '</div>' : '') +
     '</div>' +
     '<div class="pulse-card">' +
       '<div class="pulse-label">Self Gen %</div>' +
@@ -4280,12 +4294,21 @@ function renderLeadershipPulse(qtdPace) {
         (sg.pct !== null ? sg.pct + '%' : '—') +
       '</div>' +
       '<div class="pulse-sub">' + (sg.selfGen !== null ? sg.selfGen + ' / ' + sg.total + ' SRAs · goal 50%' : 'awaiting data') + '</div>' +
+      (sgIC ? '<div class="pulse-sub">IC: ' + sgIC.pct + '% · ' + (Math.round(sgIC.selfGen * 10) / 10) + ' / ' + (Math.round(sgIC.total * 10) / 10) + ' ICs</div>' : '') +
     '</div>' +
     '<div class="pulse-card">' +
       '<div class="pulse-label">Active + Productive</div>' +
       '<div class="pulse-value" style="color:var(--off-white)">' + (ap !== null ? ap : '—') + '</div>' +
       '<div class="pulse-sub">Active Headcount</div>' +
     '</div>';
+}
+
+function fmtAsOf() {
+  if (!DATA_ASOF) return '';
+  var m = String(DATA_ASOF).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (!m) return '';
+  var MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return 'Status data as of ' + MN[+m[1] - 1] + ' ' + (+m[2]);
 }
 
 function renderOverview(){
@@ -6755,7 +6778,9 @@ function hmSum(list, mode) {
 function hmSquadGoals(sq, mode) {
   var g = SQUAD_DB[sq]; if (!g || !g.weekly_sra) return { SRA: 0, IC: 0 };
   var ic = g.weekly_ic != null && g.weekly_ic !== '' ? g.weekly_ic : Math.round((g.qtr_ic || 0) / 13 * 10) / 10;
-  return mode === 'qtd' ? { SRA: g.weekly_sra * 13, IC: g.qtr_ic || 0 } : { SRA: g.weekly_sra, IC: ic };
+  var out = mode === 'qtd' ? { SRA: g.weekly_sra * 13, IC: g.qtr_ic || 0 } : { SRA: g.weekly_sra, IC: ic };
+  var x = hmCsCapGoal(out.SRA); out.CS = x.CS; out.CAP = x.CAP;
+  return out;
 }
 function hmOfficeGoals(office, mode) {
   var src = mode === 'qtd' ? OFFICE_QTD_TARGETS : OFFICE_WTD_TARGETS, k = orKey(src, office);
@@ -6845,7 +6870,20 @@ function hmRow(name, sub, act, goal, mode, onclick) {
     + (onclick ? '<span class="hm-chev">\u203A</span>' : '') + '</button>';
 }
 function hmSection(t) { return '<div class="hm-sec">' + t + '</div>'; }
-function hmRepGoal(e, mode) { return { SRA: repSraGoal(e, mode), IC: 0 }; }
+// CS and CAP have no goals of their own below office level. They are set from the SRA goal:
+// CS = SRA x cs_goal_ratio (default 1.2), CAP = SRA x cap_goal_ratio (default 0.8). Rounded per rep so pods/squads add up cleanly.
+function hmCsCapGoal(sra) {
+  var c = (typeof CONSUL_CONFIG !== 'undefined') ? CONSUL_CONFIG : {};
+  var rc = Number(c.cs_goal_ratio) > 0 ? Number(c.cs_goal_ratio) : 1.2, rp = Number(c.cap_goal_ratio) > 0 ? Number(c.cap_goal_ratio) : 0.8;
+  sra = Number(sra) || 0;
+  return { CS: sra > 0 ? Math.round(sra * rc) : 0, CAP: sra > 0 ? Math.round(sra * rp) : 0 };
+}
+function hmRepGoal(e, mode) { var s = repSraGoal(e, mode), x = hmCsCapGoal(s); return { CS: x.CS, SRA: s, CAP: x.CAP, IC: 0 }; }
+function hmGoalSum(list, mode) {
+  var t = { CS: 0, SRA: 0, CAP: 0, IC: 0 };
+  list.forEach(function(e) { var g = hmRepGoal(e, mode); t.CS += g.CS; t.SRA += g.SRA; t.CAP += g.CAP; });
+  return t;
+}
 function hmEsc1(s) { return String(s).replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
 
 // Status (Rankings tab), progress toward the next status, and Recruiting Stars. Same on This week / This quarter.
@@ -6889,21 +6927,20 @@ function hmBodyFor(st, me) {
   if (st.level === 'rep') {
     var e = WTD_MAP[st.rep], ro = hmRoster(st.rep) || {};
     if (!e) return '<div class="hm-empty">No numbers found for this rep yet.</div>';
-    var v = hmVals(e, mode), g = repSraGoal(e, mode);
-    return hmHeader(e.name, [ro.squad, shortOffice(ro.office)].filter(Boolean).join(' \u00B7 '), v, { SRA: g, IC: 0 }, mode);
+    var v = hmVals(e, mode);
+    return hmHeader(e.name, [ro.squad, shortOffice(ro.office)].filter(Boolean).join(' \u00B7 '), v, hmRepGoal(e, mode), mode);
   }
   if (st.level === 'you') {
     if (!myEnt) return '<div class="hm-empty">We don\u2019t have numbers for you yet this ' + (mode === 'wtd' ? 'week' : 'quarter') + '.</div>';
     var mv = hmVals(myEnt, mode);
-    h += hmHeader(me.name, [squad, office].filter(Boolean).join(' \u00B7 '), mv, { SRA: repSraGoal(myEnt, mode), IC: 0 }, mode);
+    h += hmHeader(me.name, [squad, office].filter(Boolean).join(' \u00B7 '), mv, hmRepGoal(myEnt, mode), mode);
     return h + hmStatusCard(HM_ME, myEnt);
   }
   if (st.level === 'pod') {
     var pod = st.key || me.pod, sq = st.key ? '' : squad;
     if (!pod) return '<div class="hm-empty">You\u2019re not in a pod. Your squad is the next level.</div>';
     var members = WTD_EMPLOYEES.filter(function(e) { var r = hmRoster(e.id); return hmActive(e) && r && r.pod === pod && (!sq || r.squad === sq); });
-    var goalSra = members.reduce(function(s, e) { return s + repSraGoal(e, mode); }, 0);
-    return hmHeader('Pod \u00B7 ' + pod, squad, hmSum(members, mode), { SRA: goalSra, IC: 0 }, mode) + hmSection('Members') + repRows(members, squad);
+    return hmHeader('Pod \u00B7 ' + pod, squad, hmSum(members, mode), hmGoalSum(members, mode), mode) + hmSection('Members') + repRows(members, squad);
   }
   if (st.level === 'squad') {
     var sk = st.key || squad;
@@ -6913,7 +6950,7 @@ function hmBodyFor(st, me) {
     var pods = {}; list.forEach(function(e) { var r = hmRoster(e.id); if (r && r.pod) (pods[r.pod] = pods[r.pod] || []).push(e); });
     var pk = Object.keys(pods).sort();
     if (pk.length) h += hmSection('Pods') + pk.map(function(p) {
-      return hmRow(p, pods[p].length + ' reps', hmSum(pods[p], mode), { SRA: pods[p].reduce(function(s, e) { return s + repSraGoal(e, mode); }, 0), IC: 0 }, mode, "hmGo('pod','" + hmEsc1(p) + "')");
+      return hmRow(p, pods[p].length + ' reps', hmSum(pods[p], mode), hmGoalSum(pods[p], mode), mode, "hmGo('pod','" + hmEsc1(p) + "')");
     }).join('');
     return h + hmSection('Reps') + repRows(list, sk);
   }
@@ -6964,6 +7001,7 @@ function renderHome() {
       + '<div class="hm-mode"><button type="button" class="' + (HM_MODE === 'wtd' ? 'on' : '') + '" onclick="hmSetMode(\'wtd\')">This week</button><button type="button" class="' + (HM_MODE === 'qtd' ? 'on' : '') + '" onclick="hmSetMode(\'qtd\')">This quarter</button></div>'
       + (HM_STACK.length ? '<button type="button" class="jr-back" onclick="hmBack()">\u2039 Back</button>' : '')
       + hmBodyFor(st, me)
+      + (fmtAsOf() ? '<div class="hm-note" style="text-align:center;margin-top:10px">' + fmtAsOf() + '</div>' : '')
       + '<div class="hm-sec">More</div><div class="hm-links">'
       + '<button type="button" onclick="hmOpen(\'countdown\')">Countdown</button><button type="button" onclick="hmOpen(\'calendar\')">Training calendar</button>'
       + '<button type="button" onclick="hmOpen(\'journey\')">Rep Journey</button><button type="button" onclick="hmOpen(\'contacts\')">Corp contacts</button>'
@@ -8576,7 +8614,8 @@ function buildSIFromRepPerf() {
     const roster = rosterById[id] || {};
     const qtd    = QTD_MAP[id]   || {};
     const qsra   = qtd.qtdpts_sra != null ? qtd.qtdpts_sra : (qtd.qtr_sra != null ? qtd.qtr_sra : '');
-    const qic    = qtd.qtdpts_ic  != null ? qtd.qtdpts_ic  : (qtd.qtr_ic  != null ? qtd.qtr_ic  : '');
+    // New report: IC is measured in official Quarter Rep Points (fractions count). Old report: IC QTR volume.
+    const qic    = qtd.qtr_points != null ? qtd.qtr_points : (qtd.qtdpts_ic != null ? qtd.qtdpts_ic : (qtd.qtr_ic != null ? qtd.qtr_ic : ''));
     const sraRem = qsra !== '' ? (parseFloat(qsra) - 7) : '';
     const icRem  = qic  !== '' ? (parseFloat(qic)  - 3) : '';
     return {
@@ -8586,11 +8625,15 @@ function buildSIFromRepPerf() {
       'Office':      roster.office || '',
       'In Combine':  (()=>{ const rk=(RANKINGS_MAP[id]||{}).currentRank||''; return (rk.toUpperCase()==='IN COMBINE'||rk.toUpperCase()==='COMBINE')?'TRUE':''; })(),
       'QSRA':        qsra !== '' ? String(qsra) : '',
-      'QIC':         qic  !== '' ? String(qic)  : '',
+      'QIC':         qic  !== '' ? String(Math.round(parseFloat(qic) * 100) / 100) : '',
       'SRA Remaining': sraRem !== '' ? String(sraRem) : '',
-      'IC Remaining':  icRem  !== '' ? String(icRem)  : '',
+      'IC Remaining':  icRem  !== '' ? String(Math.round(icRem * 100) / 100) : '',
     };
   }).filter(r => r['Name']); // drop any IDs not in roster
+  const siPts = QTD_EMPLOYEES.some(e => e.qtr_points != null);
+  const siHdr = document.getElementById('si-progress-hdr');
+  if (siHdr) siHdr.innerHTML = 'Progress <span style="opacity:.45;font-size:.75em;letter-spacing:1px">SRA /12 · ' + (siPts ? 'POINTS /3' : 'IC /3') + '</span>';
+  const siQ = document.getElementById('si-qic-hdr'); if (siQ) siQ.textContent = siPts ? 'PTS' : 'QIC';
 
   // Sort by QSRA descending (default sort for Status Incentive tab)
   allData.sort((a, b) => (parseFloat(b['QSRA']) || 0) - (parseFloat(a['QSRA']) || 0));
@@ -9816,42 +9859,71 @@ async function fetchSheetsData(opts) {
     WTD_EMPLOYEES.length = 0;
     QTD_EMPLOYEES.length = 0;
     var rosterById = Object.fromEntries(ROSTER_EMPLOYEES.map(function(e){ return [e.id, e]; }));
-    qpRows.forEach(function(r) {
-      var id = String(r['employee id'] || r['id'] || '').trim();
-      if (!id || !/^\d+$/.test(id)) return;
-      var ro = rosterById[id] || {};
-      var qtdCs = csvNum(r['cs qtr'] || r['cs_qtr'] || 0) || csvNum(r['cs week'] || 0);
-      var entry = {
+    // The QTD Points tab comes in two layouts. Old: Employee Id, CS Week, SRA QTR, QTR Status ...
+    // New (Rep Quarter Volume report): Rep Id, Cs Volume Weekly, Sra Volume Quarterly, Quarter Status, Quarter Rep Points ...
+    // Every column accepts either name, so either report can be loaded.
+    var qpNew = qpRows.length > 0 && ('rep id' in qpRows[0]);
+    function qpv(r, oldK, newK) { return r[oldK] !== undefined ? r[oldK] : r[newK]; }
+    function qpHas(r, k) { return r[k] !== undefined && String(r[k]).trim() !== ''; }
+    DATA_ASOF = null;
+    function qpEntry(id, ro, r) {
+      var qtdCs = csvNum(qpv(r, 'cs qtr', 'cs volume quarterly') || 0) || csvNum(qpv(r, 'cs week', 'cs volume weekly') || 0);
+      return {
         id:             id,
         name:           ro.name   || id,
         squad:          ro.squad  || '',
         office:         ro.office || '',
         status:         ro.status || '',
         wtd_ac:         0, knocks: 0, pitches: 0, hours_knocked: 0,
-        wtd_cs:         csvNum(r['cs week']),
-        wtd_sra:        csvNum(r['sra week']),
-        wtd_cap:        csvNum(r['cap week']),
-        wtd_ic:         csvNum(r['ic week']),
+        wtd_cs:         csvNum(qpv(r, 'cs week', 'cs volume weekly')),
+        wtd_sra:        csvNum(qpv(r, 'sra week', 'sra volume weekly')),
+        wtd_cap:        csvNum(qpv(r, 'cap week', 'cap volume weekly')),
+        wtd_ic:         csvNum(qpv(r, 'ic week', 'ic volume weekly')),
         qtd_cs:         qtdCs,
-        qtd_sra:        csvNum(r['sra qtr']),
-        qtd_cap:        csvNum(r['cap qtr']),
-        qtd_ic:         csvNum(r['ic qtr']),
-        qtr_sra:        csvNum(r['sra qtr']),
-        qtr_cap:        csvNum(r['cap qtr']),
-        qtr_ic:         csvNum(r['ic qtr']),
-        qtdpts_sra:     csvNum(r['sra qtr']),
-        qtdpts_ic:      csvNum(r['ic qtr']),
-        qtr_status:     String(r['qtr status']      || ''),
-        rolling_status: String(r['rolling status']  || ''),
+        qtd_sra:        csvNum(qpv(r, 'sra qtr', 'sra volume quarterly')),
+        qtd_cap:        csvNum(qpv(r, 'cap qtr', 'cap volume quarterly')),
+        qtd_ic:         csvNum(qpv(r, 'ic qtr', 'ic volume quarterly')),
+        qtr_sra:        csvNum(qpv(r, 'sra qtr', 'sra volume quarterly')),
+        qtr_cap:        csvNum(qpv(r, 'cap qtr', 'cap volume quarterly')),
+        qtr_ic:         csvNum(qpv(r, 'ic qtr', 'ic volume quarterly')),
+        qtdpts_sra:     csvNum(qpv(r, 'sra qtr', 'sra volume quarterly')),
+        qtdpts_ic:      csvNum(qpv(r, 'ic qtr', 'ic volume quarterly')),
+        qtr_status:     String(qpv(r, 'qtr status', 'quarter status') || ''),
+        rolling_status: String(r['rolling status'] || ''),
         days_since_sra: csvNum(r['days since last sra']),
-        counts_towards_club: String(r['counts towards club+%'] || r['counts towards club %'] || r['counts towards club'] || '').trim().toUpperCase(),
+        counts_towards_club: String(r['counts towards club+%'] || r['counts towards club %'] || r['counts towards club'] || r['counts towards status'] || '').trim().toUpperCase(),
+        // New report only (null when the column is not there):
+        qtr_points:     qpHas(r, 'quarter rep points') ? csvNum(r['quarter rep points']) : null,   // official status points toward Level 1, 2, 3 ...
+        ic_assist_wtd:  qpHas(r, 'ic assist volume weekly') ? csvNum(r['ic assist volume weekly']) : null,
+        ic_assist_qtr:  qpHas(r, 'ic assist volume quarterly') ? csvNum(r['ic assist volume quarterly']) : null,
+        flag_termed:    String(r['flag termed'] || '').trim().toUpperCase(),
         status_change:  '',
         rec_points:     null,
         rec_stars:      ''
       };
+    }
+    var qpSeen = {};
+    qpRows.forEach(function(r) {
+      var id = String(r['employee id'] || r['id'] || r['rep id'] || '').trim();
+      if (!id || !/^\d+$/.test(id)) return;
+      if (qpNew && ROSTER_EMPLOYEES.length && !rosterById[id]) return;   // the new report covers every region; keep only our roster
+      if (!DATA_ASOF && qpHas(r, 'dt_week')) DATA_ASOF = r['dt_week'];
+      qpSeen[id] = 1;
+      var entry = qpEntry(id, rosterById[id] || {}, r);
       WTD_EMPLOYEES.push(entry);
       QTD_EMPLOYEES.push(Object.assign({}, entry));
     });
+    // The new report leaves out reps with no quarterly volume at all (the old one listed them as "Not Started").
+    // Add a zero row for each of those roster reps so every tab still lists them.
+    if (qpNew) {
+      ROSTER_EMPLOYEES.forEach(function(ro) {
+        if (qpSeen[ro.id] || /^(termed|transferred)$/i.test(String(ro.status || '').trim())) return;
+        var z = qpEntry(ro.id, ro, {});
+        z.qtr_points = 0; z.ic_assist_qtr = 0; z.ic_assist_wtd = 0;
+        WTD_EMPLOYEES.push(z);
+        QTD_EMPLOYEES.push(Object.assign({}, z));
+      });
+    }
     buildPerfMaps();
   } catch(e) { errors.push('QTD Points: ' + e.message); }
 
