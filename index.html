@@ -1677,6 +1677,8 @@ body.light-mode #panel-status-incentive .filter-btn.active{
 #panel-onboard-employee .badge-hired{ color: #2DC48E; border-color: rgba(45,196,142,.35); background: rgba(45,196,142,.1); }
 #panel-onboard-employee .badge-yes{ color: var(--cyan-light); border-color: rgba(170,221,221,.35); background: rgba(170,221,221,.1); }
 #panel-onboard-employee .badge-quit{ color: #F05252; border-color: rgba(240,82,82,.35); background: rgba(240,82,82,.1); }
+#panel-onboard-employee .badge-transfer{ color: #E8A33D; border-color: rgba(232,163,61,.4); background: rgba(232,163,61,.12); }
+#panel-onboard-employee .badge-expired{ color: #C98B5E; border-color: rgba(201,139,94,.4); background: rgba(120,62,24,.25); }
 #panel-onboard-employee .badge-pending{ color: #EF9F27; border-color: rgba(239,159,39,.35); background: rgba(239,159,39,.1); }
 #panel-onboard-employee .badge-noshow{ color: rgba(248,249,249,.5); border-color: rgba(248,249,249,.18); background: transparent; }
 #panel-onboard-employee .badge-scheduled{ color: #2DC48E; border-color: rgba(45,196,142,.35); background: rgba(45,196,142,.08); }
@@ -7592,9 +7594,10 @@ function ob_getFiltered() {
     if (q && !`${emp.name} ${emp.mobile} ${emp.referral} ${emp.leader} ${emp.squad} ${emp.notes}`.toLowerCase().includes(q)) return false;
     if (fStat) {
       const s = emp.status.trim().toUpperCase();
-      const knownStatuses = ['HIRED','YES','QUIT','PENDING','NO SHOW','SCHEDULED','ZOOM','NO'];
+      const knownStatuses = ['HIRED','YES','QUIT','PENDING','NO SHOW','SCHEDULED INTERVIEW','SCHED ZOOM','SCHEDULED','ZOOM','OFFER SENT','TRANSFER','ONBOARDING EXPIRED','NO'];
       if (fStat === 'Other' && knownStatuses.includes(s)) return false;
-      if (fStat !== 'Other' && s !== fStat.toUpperCase()) return false;
+      const ALIAS = { 'SCHEDULED': 'SCHEDULED INTERVIEW', 'ZOOM': 'SCHED ZOOM' };   // rows typed before the rename still match
+      if (fStat !== 'Other' && (ALIAS[s] || s) !== fStat.toUpperCase()) return false;
     }
     if (fOffice && emp.office !== fOffice) return false;
     if (fLeader && (emp.leader || emp.squad || '').trim() !== fLeader) return false;
@@ -7637,8 +7640,10 @@ function ob_statusBadge(s) {
   if (v === 'QUIT')      return `<span class="badge badge-quit">QUIT</span>`;
   if (v === 'PENDING')   return `<span class="badge badge-pending">PENDING</span>`;
   if (v === 'NO SHOW')   return `<span class="badge badge-noshow">NO SHOW</span>`;
-  if (v === 'SCHEDULED') return `<span class="badge badge-scheduled">SCHEDULED</span>`;
-  if (v === 'ZOOM')      return `<span class="badge badge-zoom">ZOOM</span>`;
+  if (v === 'SCHEDULED INTERVIEW' || v === 'SCHEDULED') return `<span class="badge badge-scheduled">SCHEDULED INTERVIEW</span>`;
+  if (v === 'SCHED ZOOM' || v === 'ZOOM') return `<span class="badge badge-zoom">SCHED ZOOM</span>`;
+  if (v === 'TRANSFER')  return `<span class="badge badge-transfer">TRANSFER</span>`;
+  if (v === 'ONBOARDING EXPIRED') return `<span class="badge badge-expired">ONBOARDING EXPIRED</span>`;
   if (v === 'NO')          return `<span class="badge badge-no">NO</span>`;
   if (v === 'OFFER SENT')  return `<span class="badge badge-offersent">OFFER SENT</span>`;
   return s ? `<span class="badge badge-other">${s}</span>` : '';
@@ -7922,6 +7927,11 @@ function ob_saveInfoModal() {
   ob_renderTable();
 }
 
+// Email used for the rep's sign-in code: what the candidate typed on the form, trimmed and lowercased. '' when missing or not an email.
+function ob_loginEmail(emp) {
+  var e = String((emp && (emp.email || emp.homeEmail)) || '').trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : '';
+}
 function ob_sendToRoster(id) {
   const eid = id || ob_infoModalId;
   const emp = ob_employees.find(e => String(e.id) === String(eid));
@@ -7938,7 +7948,7 @@ function ob_sendToRoster(id) {
     leader:    emp.leader    || '',
     pod:       '',
     mobile:    emp.mobile    || '',
-    email:     '',            // left blank — Onboarding only has a personal email; add the Sunrun email later
+    email:     ob_loginEmail(emp),   // the candidate's own email from Onboarding; the 6-digit sign-in code goes here
     address:   emp.address   || '',
     recruiter: emp.referral  || '',
     status:    'Active'
@@ -7953,6 +7963,7 @@ function ob_sendToRoster(id) {
     office:    newRep.office,
     squad:     newRep.squad,
     mobile:    newRep.mobile,
+    email:     newRep.email,
     address:   newRep.address,
     recruiter: newRep.recruiter
   }).then(function(ok) {
@@ -8013,7 +8024,7 @@ function ob_syncNewHires() {
 // ── STATS ──────────────────────────────────────────────────────────────────
 function ob_updateStats() {
   const all = ob_employees;
-  const knownStatuses = ['HIRED','YES','QUIT','PENDING','NO SHOW','SCHEDULED','ZOOM','NO'];
+  const knownStatuses = ['HIRED','YES','QUIT','PENDING','NO SHOW','SCHEDULED INTERVIEW','SCHED ZOOM','SCHEDULED','ZOOM','OFFER SENT','TRANSFER','ONBOARDING EXPIRED','NO'];
   const _el_ob_s_total = document.getElementById('ob-s-total'); if (_el_ob_s_total) _el_ob_s_total.textContent = all.length;
   const _el_ob_s_hired = document.getElementById('ob-s-hired'); if (_el_ob_s_hired) _el_ob_s_hired.textContent = all.filter(e => e.status.trim().toUpperCase() === 'HIRED').length;
   const _el_ob_s_yes = document.getElementById('ob-s-yes'); if (_el_ob_s_yes) _el_ob_s_yes.textContent = all.filter(e => e.status.trim().toUpperCase() === 'YES').length;
@@ -8092,11 +8103,11 @@ function ob_toggleCheck(id, field, statusOverride) {
 
   // Auto-advance status when key milestones are checked ON
   if (emp[field]) {
-    const STATUS_RANK = { '': 0, 'NO': 1, 'NO SHOW': 2, 'ZOOM': 3, 'SCHEDULED': 4, 'PENDING': 5, 'YES': 6, 'OFFER SENT': 7, 'QUIT': 8, 'HIRED': 9 };
+    const STATUS_RANK = { '': 0, 'NO': 1, 'NO SHOW': 2, 'ZOOM': 3, 'SCHED ZOOM': 3, 'SCHEDULED': 4, 'SCHEDULED INTERVIEW': 4, 'PENDING': 5, 'YES': 6, 'OFFER SENT': 7, 'QUIT': 8, 'TRANSFER': 8, 'ONBOARDING EXPIRED': 8, 'HIRED': 9 };
     const curRank = STATUS_RANK[(emp.status || '').trim().toUpperCase()] ?? 0;
 
     const autoStatus = statusOverride ? statusOverride
-                     : field === 'infoCall' ? 'Zoom'
+                     : field === 'infoCall' ? 'Sched Zoom'
                      : field === 'bgClear'   ? 'Hired'
                      : null;
 
@@ -8197,7 +8208,7 @@ function ob_bgClearToRoster(emp) {
 }
 
 // ── EDIT CELL ──────────────────────────────────────────────────────────────
-const ob_STATUS_OPTIONS = ['YES','Offer Sent','Hired','Quit','Pending','Scheduled','No Show','Zoom','NO'];
+const ob_STATUS_OPTIONS = ['YES','NO','No Show','Scheduled Interview','Hired','Sched Zoom','Quit','Pending','Offer Sent','Transfer','Onboarding Expired'];
 
 function ob_editStatusCell(td, id) {
   if (td.querySelector('select')) return;
@@ -8398,7 +8409,7 @@ function ob_srOpenAndMark() {
       if (!emp.infoCall) {
         ob_toggleCheck(String(ob_srCurrentEid), 'infoCall', 'YES');
       } else if ((emp.status || '').trim().toUpperCase() !== 'YES') {
-        const RANK = { '': 0, 'NO': 1, 'NO SHOW': 2, 'ZOOM': 3, 'SCHEDULED': 4, 'PENDING': 5, 'YES': 6, 'OFFER SENT': 7, 'QUIT': 8, 'HIRED': 9 };
+        const RANK = { '': 0, 'NO': 1, 'NO SHOW': 2, 'ZOOM': 3, 'SCHED ZOOM': 3, 'SCHEDULED': 4, 'SCHEDULED INTERVIEW': 4, 'PENDING': 5, 'YES': 6, 'OFFER SENT': 7, 'QUIT': 8, 'TRANSFER': 8, 'ONBOARDING EXPIRED': 8, 'HIRED': 9 };
         if ((RANK[(emp.status || '').trim().toUpperCase()] ?? 0) < RANK.YES) {
           emp.status = 'YES';
           ob_showToast(`${ob_cap(emp.name)} — Status: YES`);
@@ -10631,14 +10642,17 @@ document.addEventListener('keydown', function(e) {
   </div>
   <select class="ctrl-select" id="ob-filterStatus" onchange="ob_renderTable()">
     <option value="">All Statuses</option>
-    <option value="Hired">Hired</option>
     <option value="YES">YES</option>
+    <option value="NO">NO</option>
+    <option value="No Show">No Show</option>
+    <option value="Scheduled Interview">Scheduled Interview</option>
+    <option value="Hired">Hired</option>
+    <option value="Sched Zoom">Sched Zoom</option>
     <option value="Quit">Quit</option>
     <option value="Pending">Pending</option>
-    <option value="Scheduled">Scheduled</option>
-    <option value="No Show">No Show</option>
-    <option value="Zoom">Zoom</option>
-    <option value="NO">NO</option>
+    <option value="Offer Sent">Offer Sent</option>
+    <option value="Transfer">Transfer</option>
+    <option value="Onboarding Expired">Onboarding Expired</option>
     <option value="Other">Other</option>
   </select>
   <select class="ctrl-select" id="ob-filterOffice" onchange="ob_renderTable()">
@@ -10784,13 +10798,16 @@ document.addEventListener('keydown', function(e) {
         <label>Status</label>
         <select id="ob-f-status">
           <option value="YES">YES</option>
+          <option value="NO">NO</option>
+          <option value="No Show">No Show</option>
+          <option value="Scheduled Interview">Scheduled Interview</option>
           <option value="Hired">Hired</option>
+          <option value="Sched Zoom">Sched Zoom</option>
           <option value="Quit">Quit</option>
           <option value="Pending">Pending</option>
-          <option value="Scheduled">Scheduled</option>
-          <option value="No Show">No Show</option>
-          <option value="Zoom">Zoom</option>
-          <option value="NO">NO</option>
+          <option value="Offer Sent">Offer Sent</option>
+          <option value="Transfer">Transfer</option>
+          <option value="Onboarding Expired">Onboarding Expired</option>
           <option value="">Other</option>
         </select>
       </div>
