@@ -7247,7 +7247,7 @@ function exportCSV(tab){
 
 function updateFooter(){
   const active=document.querySelector('.tab-panel.active');
-  if(active&&active.id==='panel-overview') document.getElementById('footer-count').textContent=`■ ${WTD_EMPLOYEES.length} WTD / ${QTD_EMPLOYEES.length} QTD / ${ROSTER_EMPLOYEES.length} roster records`;
+  if(active&&active.id==='panel-overview') document.getElementById('footer-count').textContent='■ ' + CONSUL_VERSION + (typeof CONSUL_CONFIG !== 'undefined' && CONSUL_CONFIG.brand ? ' · ' + CONSUL_CONFIG.brand : '');
 }
 
 
@@ -10128,7 +10128,11 @@ async function fetchSheetsData(opts) {
       var DAYS = ['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'];
       tcOffices.forEach(function(o) { tcNew[o].forEach(function(sec) {
         sec.rows.sort(function(a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
-        sec.sub = DAYS[new Date(sec.rows[0].d + 'T12:00:00').getDay()];
+        // Meeting days = the weekdays that most rows fall on (a day with under 20% of the rows is a one-off move, e.g. a holiday shift).
+        var cnt = {}; sec.rows.forEach(function(r) { var w = new Date(r.d + 'T12:00:00').getDay(); cnt[w] = (cnt[w] || 0) + 1; });
+        var days = Object.keys(cnt).map(Number).filter(function(w) { return cnt[w] / sec.rows.length >= 0.2; })
+          .sort(function(a, b) { return ((a + 6) % 7) - ((b + 6) % 7); });   // Monday first
+        sec.sub = days.map(function(w) { return DAYS[w]; }).join(' & ');
       }); });
       Object.keys(TRAINING_CALENDARS).forEach(function(k) { delete TRAINING_CALENDARS[k]; });
       tcOffices.sort(function(a, b) { return (/orange/i.test(a) ? 0 : 1) - (/orange/i.test(b) ? 0 : 1); }).forEach(function(o) { TRAINING_CALENDARS[o] = tcNew[o]; });
@@ -12990,10 +12994,11 @@ function ob_sendChatSMS(emp) {
   </div>
 </div>
 
-<div id="ver-stamp" onclick="verStampToggle()" title="Consul version" style="position:fixed;left:8px;bottom:4px;z-index:2147483000;font:9px/1.3 'Helvetica Neue',Helvetica,Arial,sans-serif;letter-spacing:.5px;color:#8a8f98;opacity:.45;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;padding:2px 3px"></div>
+<style>@media (min-width:821px){ #ver-stamp{display:none} body:has(#gw-login.open) #ver-stamp{display:block} }</style>
+<div id="ver-stamp" onclick="verStampToggle()" title="Consul version" style="position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483000;font:11px/1.3 'Helvetica Neue',Helvetica,Arial,sans-serif;letter-spacing:.5px;color:#b4b9c2;opacity:.75;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;padding:2px 3px"></div>
 <script>
 // Version stamp: bump CONSUL_VERSION each time a new index.html is delivered.
-var CONSUL_VERSION = 'v2026.12.15-4';
+var CONSUL_VERSION = 'v2026.12.15-5';
 function verStampDetail() {
   var c = (typeof CONSUL_CONFIG !== 'undefined') ? CONSUL_CONFIG : {};
   return CONSUL_VERSION + ' \u00b7 ' + String(c.brand || 'no config') + ' config \u00b7 ' + (c.gateway_url ? 'gateway' : 'direct');
@@ -13003,7 +13008,7 @@ function verStampToggle() {
   var open = el.getAttribute('data-open') === '1';
   el.setAttribute('data-open', open ? '0' : '1');
   el.textContent = open ? CONSUL_VERSION : verStampDetail();
-  el.style.opacity = open ? '.45' : '.85';
+  el.style.opacity = open ? '.75' : '1';
 }
 (function() { var el = document.getElementById('ver-stamp'); if (el) el.textContent = CONSUL_VERSION; })();
 </script>
